@@ -1,0 +1,360 @@
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import type {
+  AuctionItem,
+  AuctionSourceId,
+  PriceHistoryPoint,
+  SearchHistoryEntry,
+  WatchlistEntry,
+} from "./types";
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const DB_PATH = path.join(DATA_DIR, "sedut.db");
+
+let dbInstance: DatabaseSync | null = null;
+
+export function getDb(): DatabaseSync {
+  if (dbInstance) return dbInstance;
+
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+
+  const db = new DatabaseSync(DB_PATH);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+
+    CREATE TABLE IF NOT EXISTS search_cache (
+      cache_key TEXT PRIMARY KEY,
+      source TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      total_available INTEGER NOT NULL DEFAULT 0,
+      fetched_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS watchlist (
+      uid TEXT PRIMARY KEY,
+      source TEXT NOT NULL,
+      external_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      category TEXT,
+      price_limit INTEGER NOT NULL,
+      initial_price_limit INTEGER NOT NULL,
+      deposit_amount INTEGER,
+      location TEXT NOT NULL,
+      organizer TEXT NOT NULL,
+      end_date TEXT,
+      status TEXT NOT NULL,
+      thumbnail_url TEXT,
+      source_url TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      saved_at TEXT NOT NULL,
+      last_checked_at TEXT NOT NULL,
+      last_check_status TEXT NOT NULL DEFAULT 'ok',
+      last_check_message TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS price_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      uid TEXT NOT NULL,
+      price_limit INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      checked_at TEXT NOT NULL,
+      FOREIGN KEY (uid) REFERENCES watchlist(uid) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS search_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      query TEXT NOT NULL,
+      filters_json TEXT NOT NULL,
+      result_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+  `);
+
+  dbInstance = db;
+  return db;
+}
+
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+export function getCachedSourceResult(
+  cacheKey: string,
+  allowStale = false
+): { items: AuctionItem[]; totalAvailable: number; fetchedAt: number; isStale: boolean } | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      "SELECT payload_json, total_available, fetched_at FROM search_cache WHERE cache_key = ?"
+    )
+    .get(cacheKey) as
+    | { payload_json: string; total_available: number; fetched_at: number }
+    | undefined;
+
+  if (!row) return null;
+  const age = Date.now() - row.fetched_at;
+  const isStale = age > CACHE_TTL_MS;
+  if (isStale && !allowStale) return null;
+
+  try {
+    const items = JSON.parse(row.payload_json) as AuctionItem[];
+    return {
+      items,
+      totalAvailable: row.total_available,
+      fetchedAt: row.fetched_at,
+      isStale,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedSourceResult(
+  cacheKey: string,
+  source: AuctionSourceId,
+  items: AuctionItem[],
+  totalAvailable: number
+): void {
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO search_cache (cache_key, source, payload_json, total_available, fetched_at)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(cache_key) DO UPDATE SET
+       payload_json = excluded.payload_json,
+       total_available = excluded.total_available,
+       fetched_at = excluded.fetched_at`
+  ).run(cacheKey, source, JSON.stringify(items), totalAvailable, Date.now());
+}
+
+export function listWatchlist(): WatchlistEntry[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM watchlist ORDER BY saved_at DESC")
+    .all() as Array<Record<string, unknown>>;
+
+  const historyStmt = db.prepare(
+    "SELECT id, uid, price_limit, status, checked_at FROM price_history WHERE uid = ? ORDER BY checked_at DESC LIMIT 10"
+  );
+
+  return rows.map((r) => {
+    const uid = String(r.uid);
+    const histRows = historyStmt.all(uid) as Array<Record<string, unknown>>;
+    const priceHistory: PriceHistoryPoint[] = histRows.map((h) => ({
+      id: Number(h.id),
+      uid: String(h.uid),
+      priceLimit: Number(h.price_limit),
+      status: String(h.status),
+      checkedAt: String(h.checked_at),
+    }));
+
+    return {
+      uid,
+      source: r.source as AuctionSourceId,
+      externalId: String(r.external_id),
+      title: String(r.title),
+      category: r.category ? String(r.category) : null,
+      priceLimit: Number(r.price_limit),
+      initialPriceLimit: Number(r.initial_price_limit),
+      depositAmount: r.deposit_amount != null ? Number(r.deposit_amount) : null,
+      location: String(r.location),
+      organizer: String(r.organizer),
+      endDate: r.end_date ? String(r.end_date) : null,
+      status: String(r.status),
+      thumbnailUrl: r.thumbnail_url ? String(r.thumbnail_url) : null,
+      sourceUrl: String(r.source_url),
+      notes: String(r.notes ?? ""),
+      savedAt: String(r.saved_at),
+      lastCheckedAt: String(r.last_checked_at),
+      lastCheckStatus: (r.last_check_status as WatchlistEntry["lastCheckStatus"]) ?? "ok",
+      lastCheckMessage: r.last_check_message ? String(r.last_check_message) : null,
+      priceHistory,
+    };
+  });
+}
+
+export function upsertWatchlistItem(item: AuctionItem, notes = ""): WatchlistEntry {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const existing = db
+    .prepare("SELECT uid, notes, initial_price_limit, saved_at FROM watchlist WHERE uid = ?")
+    .get(item.uid) as
+    | { uid: string; notes: string; initial_price_limit: number; saved_at: string }
+    | undefined;
+
+  if (existing) {
+    db.prepare(
+      `UPDATE watchlist SET
+        title = ?, category = ?, price_limit = ?, deposit_amount = ?,
+        location = ?, organizer = ?, end_date = ?, status = ?,
+        thumbnail_url = ?, source_url = ?, notes = ?, last_checked_at = ?
+       WHERE uid = ?`
+    ).run(
+      item.title,
+      item.category ?? null,
+      item.priceLimit,
+      item.depositAmount ?? null,
+      item.location,
+      item.organizer,
+      item.endDate ?? null,
+      item.status,
+      item.thumbnailUrl ?? null,
+      item.sourceUrl,
+      notes || existing.notes,
+      now,
+      item.uid
+    );
+  } else {
+    db.prepare(
+      `INSERT INTO watchlist (
+        uid, source, external_id, title, category, price_limit, initial_price_limit,
+        deposit_amount, location, organizer, end_date, status, thumbnail_url,
+        source_url, notes, saved_at, last_checked_at, last_check_status, last_check_message
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ok', 'Tersimpan dari data live')`
+    ).run(
+      item.uid,
+      item.source,
+      item.externalId,
+      item.title,
+      item.category ?? null,
+      item.priceLimit,
+      item.priceLimit,
+      item.depositAmount ?? null,
+      item.location,
+      item.organizer,
+      item.endDate ?? null,
+      item.status,
+      item.thumbnailUrl ?? null,
+      item.sourceUrl,
+      notes,
+      now,
+      now
+    );
+
+    db.prepare(
+      "INSERT INTO price_history (uid, price_limit, status, checked_at) VALUES (?, ?, ?, ?)"
+    ).run(item.uid, item.priceLimit, item.status, now);
+  }
+
+  return listWatchlist().find((w) => w.uid === item.uid)!;
+}
+
+export function updateWatchlistNotes(uid: string, notes: string): boolean {
+  const db = getDb();
+  const res = db
+    .prepare("UPDATE watchlist SET notes = ? WHERE uid = ?")
+    .run(notes, uid);
+  return Number(res.changes) > 0;
+}
+
+export function removeWatchlistItem(uid: string): boolean {
+  const db = getDb();
+  const res = db.prepare("DELETE FROM watchlist WHERE uid = ?").run(uid);
+  return Number(res.changes) > 0;
+}
+
+export function recordWatchlistRecheck(
+  uid: string,
+  update: {
+    priceLimit?: number;
+    status?: string;
+    endDate?: string | null;
+    lastCheckStatus: WatchlistEntry["lastCheckStatus"];
+    lastCheckMessage: string;
+  }
+): void {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const current = db
+    .prepare("SELECT price_limit, status, end_date FROM watchlist WHERE uid = ?")
+    .get(uid) as
+    | { price_limit: number; status: string; end_date: string | null }
+    | undefined;
+  if (!current) return;
+
+  const nextPrice = update.priceLimit ?? current.price_limit;
+  const nextStatus = update.status ?? current.status;
+  const nextEndDate = update.endDate !== undefined ? update.endDate : current.end_date;
+
+  db.prepare(
+    `UPDATE watchlist SET
+      price_limit = ?,
+      status = ?,
+      end_date = ?,
+      last_checked_at = ?,
+      last_check_status = ?,
+      last_check_message = ?
+     WHERE uid = ?`
+  ).run(
+    nextPrice,
+    nextStatus,
+    nextEndDate,
+    now,
+    update.lastCheckStatus,
+    update.lastCheckMessage,
+    uid
+  );
+
+  if (nextPrice !== current.price_limit || nextStatus !== current.status) {
+    db.prepare(
+      "INSERT INTO price_history (uid, price_limit, status, checked_at) VALUES (?, ?, ?, ?)"
+    ).run(uid, nextPrice, nextStatus, now);
+  }
+}
+
+export function saveSearchHistory(
+  query: string,
+  filters: SearchHistoryEntry["filters"],
+  resultCount: number
+): void {
+  const trimmed = query.trim();
+  if (!trimmed && !filters.category && !filters.city && !filters.minPrice && !filters.maxPrice) {
+    return;
+  }
+  const db = getDb();
+  const filtersJson = JSON.stringify(filters);
+  // Avoid duplicating the exact most recent search
+  const latest = db
+    .prepare("SELECT id, query, filters_json FROM search_history ORDER BY id DESC LIMIT 1")
+    .get() as { id: number; query: string; filters_json: string } | undefined;
+
+  const now = new Date().toISOString();
+  if (latest && latest.query === trimmed && latest.filters_json === filtersJson) {
+    db.prepare("UPDATE search_history SET result_count = ?, created_at = ? WHERE id = ?").run(
+      resultCount,
+      now,
+      latest.id
+    );
+    return;
+  }
+
+  db.prepare(
+    "INSERT INTO search_history (query, filters_json, result_count, created_at) VALUES (?, ?, ?, ?)"
+  ).run(trimmed, filtersJson, resultCount, now);
+
+  // Keep last 30 history entries
+  db.prepare(
+    "DELETE FROM search_history WHERE id NOT IN (SELECT id FROM search_history ORDER BY id DESC LIMIT 30)"
+  ).run();
+}
+
+export function listSearchHistory(): SearchHistoryEntry[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM search_history ORDER BY id DESC LIMIT 20")
+    .all() as Array<Record<string, unknown>>;
+
+  return rows.map((r) => ({
+    id: Number(r.id),
+    query: String(r.query),
+    filters: JSON.parse(String(r.filters_json)),
+    resultCount: Number(r.result_count),
+    createdAt: String(r.created_at),
+  }));
+}
+
+export function clearSearchHistory(): void {
+  const db = getDb();
+  db.prepare("DELETE FROM search_history").run();
+}
