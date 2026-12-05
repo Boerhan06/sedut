@@ -15,6 +15,7 @@ import {
   type SourceFetchStatus,
 } from "../types";
 import { HarmoniLelangAdapter } from "./harmoni-lelang";
+import { JbaAlatBeratAdapter } from "./jba-alat-berat";
 import { KoelakLelangAdapter } from "./koelak-lelang";
 import { LelangGoIdAdapter } from "./lelang-go-id";
 import { MandiriLelangAdapter } from "./mandiri-lelang";
@@ -23,10 +24,11 @@ import type { AdapterSearchResult, AuctionAdapter } from "./types";
 
 const ADAPTERS: Record<AuctionSourceId, AuctionAdapter> = {
   lelang_go_id: new LelangGoIdAdapter(),
-  pln_nusantara: new PlnNusantaraAdapter(),
+  jba_alat_berat: new JbaAlatBeratAdapter(),
   koelak_lelang: new KoelakLelangAdapter(),
   mandiri_lelang: new MandiriLelangAdapter(),
   harmoni_lelang: new HarmoniLelangAdapter(),
+  pln_nusantara: new PlnNusantaraAdapter(),
 };
 
 export function getAdapter(source: AuctionSourceId): AuctionAdapter {
@@ -81,11 +83,13 @@ function enrichAndSortItems(
     const sourceBoost =
       item.source === "lelang_go_id"
         ? 15
-        : item.source === "pln_nusantara"
+        : item.source === "jba_alat_berat"
           ? 12
-          : item.source === "koelak_lelang"
-            ? 8
-            : 0;
+          : item.source === "pln_nusantara"
+            ? 12
+            : item.source === "koelak_lelang"
+              ? 8
+              : 0;
     return {
       item: { ...item, matchedTags: tags },
       score: score + sourceBoost,

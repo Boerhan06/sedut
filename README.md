@@ -17,10 +17,12 @@ Seluruh data ditarik langsung (*strict real-data only*, tanpa data karangan) bes
 | Sumber | Fokus Aset | Situs Resmi |
 | --- | --- | --- |
 | **lelang.go.id (DJKN Kemenkeu)** | Lelang negara, PLN UID, Bea Cukai BTD, kabel, genset, tembaga, scrap & mesin | [lelang.go.id](https://lelang.go.id) |
-| **PT PLN Nusantara Power** | Pengumuman pengadaan, material pembangkit, generator, relay & overhaul | [smartscm.plnnusantarapower.co.id](https://smartscm.plnnusantarapower.co.id) |
+| **JBA Alat Berat & Genset** | Genset industri (Perkins/Cummins), forklift listrik, reach truck & alat berat | [alat-berat.jba.co.id](https://alat-berat.jba.co.id) |
 | **Koelak Balai Lelang** | Scrap industri, paket genset, elektronik & aset BUMN | [koelak.co.id](https://koelak.co.id) |
 | **Lelang Bank Mandiri** | Aset eks pabrik, gudang industri & properti komersial | [lelang.bankmandiri.co.id](https://lelang.bankmandiri.co.id) |
 | **Balai Lelang Harmoni** | Aset komersial & kawasan industri | [balailelang.co.id](https://balailelang.co.id) |
+
+*(Opsional di Filter → Sumber: **PT PLN Nusantara Power** `smartscm.plnnusantarapower.co.id` juga tersedia untuk penggunaan jaringan lokal Indonesia.)*
 
 ## Fitur Utama
 

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuctionDetail } from "@/lib/adapters";
-import { DEFAULT_ACTIVE_SOURCES, type AuctionSourceId } from "@/lib/types";
+import { ALL_SOURCES, type AuctionSourceId } from "@/lib/types";
 
-const VALID_SOURCES = new Set<AuctionSourceId>(DEFAULT_ACTIVE_SOURCES);
+const VALID_SOURCES = new Set<AuctionSourceId>(ALL_SOURCES);
 
 export const maxDuration = 30;
 

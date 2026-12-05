@@ -149,7 +149,16 @@ const TAG_RULES: Array<{ tag: string; weight: number; patterns: RegExp[] }> = [
   {
     tag: "Genset",
     weight: 90,
-    patterns: [/\bgenset\b/i, /\bgenerating\s*set\b/i, /\bgenerator\b/i, /\bturbine\b/i],
+    patterns: [
+      /\bgenset\b/i,
+      /\bgenerating\s*set\b/i,
+      /\bgenerator\b/i,
+      /\bturbine\b/i,
+      /\bkva\b/i,
+      /\bperkins\b/i,
+      /\bonan\b/i,
+      /\bcummins\b/i,
+    ],
   },
   {
     tag: "Tembaga",
@@ -169,7 +178,16 @@ const TAG_RULES: Array<{ tag: string; weight: number; patterns: RegExp[] }> = [
   {
     tag: "Mesin",
     weight: 50,
-    patterns: [/\bmesin\b/i, /\bperalatan\b/i, /\bsparepart\b/i, /\boverhaul\b/i],
+    patterns: [
+      /\bmesin\b/i,
+      /\bperalatan\b/i,
+      /\bsparepart\b/i,
+      /\boverhaul\b/i,
+      /\bkomatsu\b/i,
+      /\bforklift\b/i,
+      /\bpallet\b/i,
+      /\breach\s*truck\b/i,
+    ],
   },
 ];
 

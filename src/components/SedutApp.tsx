@@ -38,6 +38,7 @@ import {
 } from "@/lib/motion";
 import { detectCableTags, RADAR_PRESETS } from "@/lib/radar-presets";
 import {
+  ALL_SOURCES,
   AUCTION_SOURCES,
   DEFAULT_ACTIVE_SOURCES,
   type AuctionItem,
@@ -49,7 +50,7 @@ import {
   type WatchlistEntry,
 } from "@/lib/types";
 
-const SOURCE_ORDER: AuctionSourceId[] = DEFAULT_ACTIVE_SOURCES;
+const SOURCE_ORDER: AuctionSourceId[] = ALL_SOURCES;
 
 type ActiveTab = "catalog" | "watchlist" | "history";
 
@@ -813,8 +814,10 @@ export function SedutApp() {
                           <AlertTriangle className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
                         )}
                         <span className="font-semibold">{s.sourceName}</span>
-                        {s.status === "error" || s.status === "timeout" ? (
+                        {s.status === "timeout" ? (
                           <span>· Timeout</span>
+                        ) : s.status === "error" ? (
+                          <span>· Offline</span>
                         ) : (
                           <span className="tabular-nums">
                             · {s.itemCount.toLocaleString("id-ID")}

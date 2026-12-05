@@ -1,16 +1,26 @@
 export type AuctionSourceId =
   | "lelang_go_id"
-  | "pln_nusantara"
+  | "jba_alat_berat"
   | "koelak_lelang"
   | "mandiri_lelang"
-  | "harmoni_lelang";
+  | "harmoni_lelang"
+  | "pln_nusantara";
 
 export const DEFAULT_ACTIVE_SOURCES: AuctionSourceId[] = [
   "lelang_go_id",
-  "pln_nusantara",
+  "jba_alat_berat",
   "koelak_lelang",
   "mandiri_lelang",
   "harmoni_lelang",
+];
+
+export const ALL_SOURCES: AuctionSourceId[] = [
+  "lelang_go_id",
+  "jba_alat_berat",
+  "koelak_lelang",
+  "mandiri_lelang",
+  "harmoni_lelang",
+  "pln_nusantara",
 ];
 
 export type RadarPresetId =
@@ -39,12 +49,12 @@ export const AUCTION_SOURCES: Record<AuctionSourceId, AuctionSourceMeta> = {
     description: "Portal resmi lelang negara DJKN, PLN UID, Bea Cukai BTD & scrap BMN",
     isPrimary: true,
   },
-  pln_nusantara: {
-    id: "pln_nusantara",
-    name: "PT PLN Nusantara Power (SMART SCM)",
-    shortName: "PLN Nusantara",
-    baseUrl: "https://smartscm.plnnusantarapower.co.id",
-    description: "Portal pengumuman pengadaan & material pembangkit PT PLN Nusantara Power",
+  jba_alat_berat: {
+    id: "jba_alat_berat",
+    name: "JBA Alat Berat & Genset",
+    shortName: "JBA Alat Berat",
+    baseUrl: "https://alat-berat.jba.co.id",
+    description: "Lelang genset industri, forklift listrik, alat berat & mesin PT JBA Indonesia",
   },
   koelak_lelang: {
     id: "koelak_lelang",
@@ -66,6 +76,13 @@ export const AUCTION_SOURCES: Record<AuctionSourceId, AuctionSourceMeta> = {
     shortName: "Harmoni",
     baseUrl: "https://balailelang.co.id",
     description: "Balai lelang swasta properti, gudang & aset komersial industri",
+  },
+  pln_nusantara: {
+    id: "pln_nusantara",
+    name: "PT PLN Nusantara Power (SMART SCM)",
+    shortName: "PLN Nusantara",
+    baseUrl: "https://smartscm.plnnusantarapower.co.id",
+    description: "Pengadaan pembangkit PT PLN Nusantara Power (optimal diakses dari jaringan lokal)",
   },
 };
 

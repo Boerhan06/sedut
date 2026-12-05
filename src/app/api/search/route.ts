@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { searchAllSources } from "@/lib/adapters";
 import { saveSearchHistory } from "@/lib/db";
 import {
+  ALL_SOURCES,
   DEFAULT_ACTIVE_SOURCES,
   type AuctionSourceId,
   type RadarPresetId,
@@ -9,7 +10,7 @@ import {
   type SortOption,
 } from "@/lib/types";
 
-const VALID_SOURCES = new Set<AuctionSourceId>(DEFAULT_ACTIVE_SOURCES);
+const VALID_SOURCES = new Set<AuctionSourceId>(ALL_SOURCES);
 
 const VALID_PRESETS = new Set<RadarPresetId>([
   "all_cable_pln",

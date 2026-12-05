@@ -40,13 +40,15 @@ export function AuctionCard({
   const sourceBadgeClass =
     item.source === "lelang_go_id"
       ? "bg-orange-600 text-white"
-      : item.source === "pln_nusantara"
-        ? "bg-sky-700 text-white"
-        : item.source === "koelak_lelang"
-          ? "bg-amber-700 text-white"
-          : item.source === "mandiri_lelang"
-            ? "bg-stone-900 text-amber-300"
-            : "bg-emerald-700 text-white";
+      : item.source === "jba_alat_berat"
+        ? "bg-blue-700 text-white"
+        : item.source === "pln_nusantara"
+          ? "bg-sky-700 text-white"
+          : item.source === "koelak_lelang"
+            ? "bg-amber-700 text-white"
+            : item.source === "mandiri_lelang"
+              ? "bg-stone-900 text-amber-300"
+              : "bg-emerald-700 text-white";
 
   return (
     <motion.article
