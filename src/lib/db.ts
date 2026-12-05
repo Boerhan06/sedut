@@ -38,11 +38,15 @@ let memHistorySeq = 1;
 export interface AlertSubscription {
   id: number;
   name: string;
+  email: string;
   whatsapp: string;
   keywords: string;
   city: string;
   maxBudget: string;
   plan: "pro_monthly" | "business";
+  paymentStatus: "pending" | "paid";
+  mayarTransactionId?: string | null;
+  paidAt?: string | null;
   createdAt: string;
 }
 
@@ -120,14 +124,32 @@ function getDb(): SqliteDatabase | null {
       CREATE TABLE IF NOT EXISTS alert_subscribers (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
+        email TEXT NOT NULL DEFAULT '',
         whatsapp TEXT NOT NULL,
         keywords TEXT NOT NULL,
         city TEXT NOT NULL DEFAULT '',
         max_budget TEXT NOT NULL DEFAULT '',
         plan TEXT NOT NULL DEFAULT 'pro_monthly',
+        payment_status TEXT NOT NULL DEFAULT 'pending',
+        mayar_transaction_id TEXT,
+        paid_at TEXT,
         created_at TEXT NOT NULL
       );
     `);
+
+    // Safe additive migrations for existing local SQLite databases
+    for (const alterSql of [
+      "ALTER TABLE alert_subscribers ADD COLUMN email TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE alert_subscribers ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'pending'",
+      "ALTER TABLE alert_subscribers ADD COLUMN mayar_transaction_id TEXT",
+      "ALTER TABLE alert_subscribers ADD COLUMN paid_at TEXT",
+    ]) {
+      try {
+        db.exec(alterSql);
+      } catch {
+        // column already exists
+      }
+    }
 
     dbInstance = db;
     return db;
@@ -534,27 +556,35 @@ export function clearSearchHistory(): void {
 
 export function saveAlertSubscription(input: {
   name: string;
+  email?: string;
   whatsapp: string;
   keywords: string;
   city?: string;
   maxBudget?: string;
   plan?: "pro_monthly" | "business";
+  mayarTransactionId?: string | null;
 }): AlertSubscription {
   const now = new Date().toISOString();
   const plan = input.plan ?? "pro_monthly";
+  const email = (input.email ?? "").trim().toLowerCase();
   const city = (input.city ?? "").trim();
   const maxBudget = (input.maxBudget ?? "").replace(/\D/g, "");
+  const txId = input.mayarTransactionId ?? null;
   const db = getDb();
 
   if (!db) {
     const entry: AlertSubscription = {
       id: memAlertSeq++,
       name: input.name.trim(),
+      email,
       whatsapp: input.whatsapp.trim(),
       keywords: input.keywords.trim(),
       city,
       maxBudget,
       plan,
+      paymentStatus: "pending",
+      mayarTransactionId: txId,
+      paidAt: null,
       createdAt: now,
     };
     memAlerts.unshift(entry);
@@ -562,9 +592,21 @@ export function saveAlertSubscription(input: {
   }
 
   db.prepare(
-    `INSERT INTO alert_subscribers (name, whatsapp, keywords, city, max_budget, plan, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run(input.name.trim(), input.whatsapp.trim(), input.keywords.trim(), city, maxBudget, plan, now);
+    `INSERT INTO alert_subscribers (
+      name, email, whatsapp, keywords, city, max_budget, plan,
+      payment_status, mayar_transaction_id, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
+  ).run(
+    input.name.trim(),
+    email,
+    input.whatsapp.trim(),
+    input.keywords.trim(),
+    city,
+    maxBudget,
+    plan,
+    txId,
+    now
+  );
 
   const latest = db
     .prepare("SELECT * FROM alert_subscribers ORDER BY id DESC LIMIT 1")
@@ -573,13 +615,87 @@ export function saveAlertSubscription(input: {
   return {
     id: Number(latest.id),
     name: String(latest.name),
+    email: String(latest.email ?? ""),
     whatsapp: String(latest.whatsapp),
     keywords: String(latest.keywords),
     city: String(latest.city ?? ""),
     maxBudget: String(latest.max_budget ?? ""),
     plan: (latest.plan as AlertSubscription["plan"]) ?? "pro_monthly",
+    paymentStatus: (latest.payment_status as AlertSubscription["paymentStatus"]) ?? "pending",
+    mayarTransactionId: latest.mayar_transaction_id ? String(latest.mayar_transaction_id) : null,
+    paidAt: latest.paid_at ? String(latest.paid_at) : null,
     createdAt: String(latest.created_at),
   };
+}
+
+export function attachMayarTransaction(subscriptionId: number, transactionId: string): void {
+  const db = getDb();
+  if (!db) {
+    const hit = memAlerts.find((a) => a.id === subscriptionId);
+    if (hit) hit.mayarTransactionId = transactionId;
+    return;
+  }
+  db.prepare("UPDATE alert_subscribers SET mayar_transaction_id = ? WHERE id = ?").run(
+    transactionId,
+    subscriptionId
+  );
+}
+
+export function markAlertSubscriptionPaid(match: {
+  transactionId?: string | null;
+  email?: string | null;
+  mobile?: string | null;
+}): boolean {
+  const now = new Date().toISOString();
+  const db = getDb();
+  const emailLower = (match.email ?? "").trim().toLowerCase();
+  const mobileClean = (match.mobile ?? "").replace(/\D/g, "");
+
+  if (!db) {
+    const hit = memAlerts.find(
+      (a) =>
+        (match.transactionId && a.mayarTransactionId === match.transactionId) ||
+        (emailLower && a.email === emailLower) ||
+        (mobileClean && a.whatsapp.replace(/\D/g, "").endsWith(mobileClean.slice(-9)))
+    );
+    if (!hit) return false;
+    hit.paymentStatus = "paid";
+    hit.paidAt = now;
+    if (match.transactionId) hit.mayarTransactionId = match.transactionId;
+    return true;
+  }
+
+  if (match.transactionId) {
+    const r = db
+      .prepare(
+        "UPDATE alert_subscribers SET payment_status = 'paid', paid_at = ? WHERE mayar_transaction_id = ?"
+      )
+      .run(now, match.transactionId);
+    if (Number(r.changes) > 0) return true;
+  }
+
+  if (emailLower) {
+    const r = db
+      .prepare(
+        `UPDATE alert_subscribers SET payment_status = 'paid', paid_at = ?, mayar_transaction_id = COALESCE(mayar_transaction_id, ?)
+         WHERE id = (SELECT id FROM alert_subscribers WHERE lower(email) = ? ORDER BY id DESC LIMIT 1)`
+      )
+      .run(now, match.transactionId ?? null, emailLower);
+    if (Number(r.changes) > 0) return true;
+  }
+
+  if (mobileClean.length >= 9) {
+    const tail = `%${mobileClean.slice(-9)}`;
+    const r = db
+      .prepare(
+        `UPDATE alert_subscribers SET payment_status = 'paid', paid_at = ?, mayar_transaction_id = COALESCE(mayar_transaction_id, ?)
+         WHERE id = (SELECT id FROM alert_subscribers WHERE whatsapp LIKE ? ORDER BY id DESC LIMIT 1)`
+      )
+      .run(now, match.transactionId ?? null, tail);
+    if (Number(r.changes) > 0) return true;
+  }
+
+  return false;
 }
 
 export function listAlertSubscriptions(): AlertSubscription[] {
@@ -593,11 +709,15 @@ export function listAlertSubscriptions(): AlertSubscription[] {
   return rows.map((r) => ({
     id: Number(r.id),
     name: String(r.name),
+    email: String(r.email ?? ""),
     whatsapp: String(r.whatsapp),
     keywords: String(r.keywords),
     city: String(r.city ?? ""),
     maxBudget: String(r.max_budget ?? ""),
     plan: (r.plan as AlertSubscription["plan"]) ?? "pro_monthly",
+    paymentStatus: (r.payment_status as AlertSubscription["paymentStatus"]) ?? "pending",
+    mayarTransactionId: r.mayar_transaction_id ? String(r.mayar_transaction_id) : null,
+    paidAt: r.paid_at ? String(r.paid_at) : null,
     createdAt: String(r.created_at),
   }));
 }

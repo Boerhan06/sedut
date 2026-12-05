@@ -90,9 +90,10 @@ export function SedutApp() {
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
+    const ms = msg.length > 32 ? 4800 : 2800;
     setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
-    }, 2800);
+    }, ms);
   }, []);
 
   const savedUidSet = useMemo(
@@ -266,6 +267,15 @@ export function SedutApp() {
     runSearch({ page: 1 });
     fetchWatchlist();
     fetchHistory();
+
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("pro") === "success") {
+        showToast("Pembayaran Sedut Pro berhasil! Alert WA segera aktif.");
+        url.searchParams.delete("pro");
+        window.history.replaceState({}, "", url.pathname + url.search);
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

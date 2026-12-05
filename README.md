@@ -44,12 +44,21 @@ npm run dev
 
 Buka **http://localhost:3000** di browser.
 
-## Konfigurasi Monetisasi (Opsional di Vercel Env Vars)
+## Konfigurasi Monetisasi Mayar.id (Vercel Env Vars)
 
-Tambahkan variabel berikut di **Vercel → Project Settings → Environment Variables** untuk mengaktifkan checkout WhatsApp / QRIS:
+Tambahkan variabel berikut di **Vercel → Project Settings → Environment Variables** untuk mengaktifkan pembayaran QRIS / Virtual Account / E-Wallet lewat [Mayar.id](https://mayar.id):
 
-- `NEXT_PUBLIC_WA_NUMBER` — Nomor WhatsApp bisnis (format `628xxxxxxxxxx`) untuk konfirmasi **Alert WA Pro** dan CTA **Tanya Survei/Ongkir** di panel detail.
-- `NEXT_PUBLIC_PRO_CHECKOUT_URL` — Link pembayaran QRIS/VA (misal Mayar / Midtrans / Lynk.id) untuk pembayaran langganan otomatis.
+### Opsi A — Otomatis Penuh via Mayar Headless API (Direkomendasikan)
+- `MAYAR_API_KEY` — API Key dari **Mayar Dashboard → Integration → API Keys** (otomatis membuat invoice QRIS/VA atas nama user dan redirect balik ke `/?pro=success`).
+- `MAYAR_WEBHOOK_TOKEN` *(opsional)* — Token rahasia untuk verifikasi webhook.
+- **Webhook URL di Mayar Dashboard:** `https://sedut-lelang.vercel.app/api/mayar/webhook` (atau `?token=<MAYAR_WEBHOOK_TOKEN>`).
+- `MAYAR_SANDBOX` *(opsional)* — Set `true` jika ingin uji coba dengan sandbox `api.mayar.io`.
+
+### Opsi B — Cepat 1 Menit via Mayar Payment Link
+- `NEXT_PUBLIC_PRO_CHECKOUT_URL` — Link produk / pembayaran Mayar.id (tidak perlu API Key; tombol checkout langsung mengarah ke halaman QRIS Mayar).
+
+### Tambahan WhatsApp
+- `NEXT_PUBLIC_WA_NUMBER` — Nomor WhatsApp bisnis (format `628xxxxxxxxxx`) untuk CTA **Tanya Survei/Ongkir** di panel detail & konfirmasi manual.
 
 ## Identitas, Logo & Lisensi
 

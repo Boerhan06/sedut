@@ -46,6 +46,7 @@ export function ProModal({
   onSuccess,
 }: ProModalProps) {
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [keywords, setKeywords] = useState(defaultKeywords || "kabel, genset, tembaga");
   const [city, setCity] = useState(defaultCity);
@@ -53,6 +54,10 @@ export function ProModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
+  const [checkoutMode, setCheckoutMode] = useState<
+    "mayar_api" | "mayar_link" | "manual_pending" | null
+  >(null);
 
   useEffect(() => {
     if (open) {
@@ -60,6 +65,8 @@ export function ProModal({
       setCity(defaultCity.trim());
       setError(null);
       setSubmitted(false);
+      setPaymentUrl(null);
+      setCheckoutMode(null);
     }
   }, [open, defaultKeywords, defaultCity]);
 
@@ -68,11 +75,12 @@ export function ProModal({
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch("/api/alerts", {
+      const res = await fetch("/api/mayar/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
+          email,
           whatsapp,
           keywords,
           city,
@@ -80,12 +88,22 @@ export function ProModal({
           plan: "pro_monthly",
         }),
       });
-      const json = await res.json();
+      const json = (await res.json()) as {
+        error?: string;
+        mode?: "mayar_api" | "mayar_link" | "manual_pending";
+        paymentUrl?: string | null;
+      };
       if (!res.ok) {
-        throw new Error(json.error || "Gagal menyimpan pendaftaran");
+        throw new Error(json.error || "Gagal memproses pendaftaran");
       }
+      setPaymentUrl(json.paymentUrl ?? null);
+      setCheckoutMode(json.mode ?? "manual_pending");
       setSubmitted(true);
-      onSuccess?.("Permintaan Alert WA tercatat");
+      onSuccess?.(
+        json.paymentUrl
+          ? "Link pembayaran Mayar siap"
+          : "Permintaan Alert WA tercatat"
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan");
     } finally {
@@ -96,7 +114,7 @@ export function ProModal({
   const waCheckoutUrl = buildWhatsAppUrl(
     buildProAlertMessage({ name, whatsapp, keywords, city, maxBudget })
   );
-  const directCheckoutUrl = MONETIZATION_CONFIG.proCheckoutUrl || waCheckoutUrl;
+  const activePaymentUrl = paymentUrl || MONETIZATION_CONFIG.proCheckoutUrl || null;
 
   return (
     <AnimatePresence>
@@ -180,34 +198,61 @@ export function ProModal({
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-stone-900">
-                        Pendaftaran Diterima
+                        {activePaymentUrl ? "Invoice Mayar Siap" : "Pendaftaran Diterima"}
                       </h3>
                       <p className="mt-1 text-xs text-stone-600">
-                        Radar untuk <strong>{keywords}</strong> siap diaktifkan setelah konfirmasi.
-                      </p>
-                    </div>
-                    {directCheckoutUrl && (
-                      <motion.a
-                        href={directCheckoutUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.96 }}
-                        transition={SPRING_SNAPPY}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-orange-700"
-                      >
-                        {MONETIZATION_CONFIG.proCheckoutUrl ? (
+                        {activePaymentUrl ? (
                           <>
-                            Bayar via QRIS / VA
-                            <ExternalLink className="h-3.5 w-3.5" />
+                            Selesaikan pembayaran{" "}
+                            <strong>{MONETIZATION_CONFIG.proPriceLabel}</strong> untuk
+                            mengaktifkan radar <strong>{keywords}</strong>.
                           </>
                         ) : (
                           <>
-                            <MessageCircle className="h-4 w-4" />
-                            Konfirmasi via WhatsApp
+                            Radar untuk <strong>{keywords}</strong> sudah tercatat.
+                            Aktivasi pembayaran Mayar segera dikirim ke WhatsApp kamu.
                           </>
                         )}
-                      </motion.a>
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      {activePaymentUrl && (
+                        <motion.a
+                          href={activePaymentUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.96 }}
+                          transition={SPRING_SNAPPY}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-orange-700"
+                        >
+                          Bayar di Mayar (QRIS / VA)
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </motion.a>
+                      )}
+                      {waCheckoutUrl && (
+                        <motion.a
+                          href={waCheckoutUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          whileHover={{ scale: 1.01 }}
+                          whileTap={{ scale: 0.96 }}
+                          transition={SPRING_SNAPPY}
+                          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors ${
+                            activePaymentUrl
+                              ? "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
+                              : "bg-orange-600 text-white hover:bg-orange-700"
+                          }`}
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                          Konfirmasi via WhatsApp
+                        </motion.a>
+                      )}
+                    </div>
+                    {checkoutMode === "mayar_api" && (
+                      <p className="text-[11px] text-stone-500">
+                        Bukti pembayaran & aktivasi otomatis terkirim ke {email}.
+                      </p>
                     )}
                   </motion.div>
                 ) : (
@@ -245,6 +290,20 @@ export function ProModal({
                           className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-stone-900 focus:border-orange-500 focus:outline-none"
                         />
                       </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-700">
+                        Email Aktif
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="nama@email.com"
+                        className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-stone-900 focus:border-orange-500 focus:outline-none"
+                      />
                     </div>
 
                     <div>
@@ -309,8 +368,11 @@ export function ProModal({
                       ) : (
                         <BellRing className="h-4 w-4" />
                       )}
-                      Aktifkan Alert WA
+                      Lanjut ke Pembayaran
                     </motion.button>
+                    <p className="text-center text-[11px] text-stone-400">
+                      Pembayaran aman via Mayar · QRIS, Virtual Account & E-Wallet
+                    </p>
                   </motion.form>
                 )}
               </AnimatePresence>
