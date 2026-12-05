@@ -7,7 +7,6 @@ import {
   BookmarkCheck,
   Clock,
   ExternalLink,
-  ImageOff,
   MapPin,
 } from "lucide-react";
 import {
@@ -16,6 +15,7 @@ import {
   formatShortRupiah,
 } from "@/lib/format";
 import { itemReveal, SPRING_SNAPPY } from "@/lib/motion";
+import { getPlaceholderForItem } from "@/lib/placeholders";
 import type { AuctionItem } from "@/lib/types";
 
 interface AuctionCardProps {
@@ -33,6 +33,9 @@ export function AuctionCard({
 }: AuctionCardProps) {
   const [imgError, setImgError] = useState(false);
   const countdown = formatRelativeCountdown(item.endDate);
+  const isFallback = !item.thumbnailUrl || imgError;
+  const placeholder = getPlaceholderForItem(item);
+  const displaySrc = isFallback ? placeholder.url : item.thumbnailUrl!;
 
   const sourceBadgeClass =
     item.source === "lelang_go_id"
@@ -57,21 +60,23 @@ export function AuctionCard({
       {/* Thumbnail: compact square on mobile, 16:10 on sm+ */}
       <div
         onClick={() => onSelect(item)}
-        className="relative w-28 shrink-0 cursor-pointer overflow-hidden bg-stone-100 sm:aspect-[16/10] sm:w-full"
+        className="relative w-28 shrink-0 cursor-pointer overflow-hidden bg-[#F5EFEA] sm:aspect-[16/10] sm:w-full"
       >
-        {item.thumbnailUrl && !imgError ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={item.thumbnailUrl}
-            alt={item.title}
-            loading="lazy"
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-stone-300">
-            <ImageOff className="h-6 w-6 sm:h-7 sm:w-7" />
-          </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={displaySrc}
+          alt={item.title}
+          loading="lazy"
+          onError={() => {
+            if (!imgError) setImgError(true);
+          }}
+          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+        />
+
+        {isFallback && (
+          <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded bg-stone-900/65 px-1.5 py-0.5 text-[9px] font-medium tracking-wide text-stone-100 backdrop-blur-xs sm:bottom-2 sm:right-2 sm:text-[10px]">
+            {placeholder.label}
+          </span>
         )}
 
         {/* Mobile compact source badge */}

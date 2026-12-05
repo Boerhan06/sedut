@@ -13,7 +13,6 @@ import {
   Copy,
   ExternalLink,
   FileText,
-  ImageOff,
   Loader2,
   MapPin,
   Phone,
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { getLelangGoIdDetailClient } from "@/lib/client-lelang";
+import { getPlaceholderForItem } from "@/lib/placeholders";
 import {
   backdropVariants,
   EASE_SMOOTH,
@@ -253,7 +253,7 @@ export function DetailDrawer({
             <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:space-y-5 sm:px-5 sm:py-5">
               {/* Gallery */}
               <div>
-                <div className="relative aspect-[16/10] max-h-56 w-full overflow-hidden rounded-xl border border-stone-200 bg-stone-100 sm:max-h-none">
+                <div className="relative aspect-[16/10] max-h-56 w-full overflow-hidden rounded-xl border border-stone-200 bg-[#F5EFEA] sm:max-h-none">
                   <AnimatePresence mode="wait">
                     {photos[activePhoto] ? (
                       <motion.img
@@ -268,12 +268,21 @@ export function DetailDrawer({
                       />
                     ) : (
                       <motion.div
-                        key="no-photo"
+                        key="placeholder-photo"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="flex h-full w-full items-center justify-center text-stone-300"
+                        transition={TWEEN_FAST}
+                        className="relative h-full w-full"
                       >
-                        <ImageOff className="h-8 w-8" />
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={getPlaceholderForItem(active).url}
+                          alt={active.title}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md bg-stone-900/70 px-2 py-0.5 text-[10px] font-medium text-stone-100 backdrop-blur-xs">
+                          Ilustrasi · Foto tidak tersedia di sumber
+                        </span>
                       </motion.div>
                     )}
                   </AnimatePresence>

@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { formatDateTimeId, formatRupiah, formatShortRupiah } from "@/lib/format";
+import { getPlaceholderForItem } from "@/lib/placeholders";
 import {
   EASE_SMOOTH,
   itemReveal,
@@ -150,14 +151,19 @@ export function WatchlistView({
                 className="rounded-xl border border-stone-200 bg-white p-3 transition-colors hover:border-orange-300 hover:shadow-xs sm:p-4"
               >
                 <div className="flex flex-row gap-3 sm:gap-4">
-                  {w.thumbnailUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
+                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-[#F5EFEA] sm:h-24 sm:w-36">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={w.thumbnailUrl}
+                      src={w.thumbnailUrl || getPlaceholderForItem(w).url}
                       alt={w.title}
-                      className="h-20 w-20 shrink-0 rounded-lg border border-stone-200 object-cover sm:h-24 sm:w-36"
+                      className="h-full w-full object-cover"
                     />
-                  )}
+                    {!w.thumbnailUrl && (
+                      <span className="pointer-events-none absolute bottom-1 right-1 rounded bg-stone-900/65 px-1 py-0.5 text-[9px] font-medium text-stone-100">
+                        Ilustrasi
+                      </span>
+                    )}
+                  </div>
 
                   <div className="min-w-0 flex-1 space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
