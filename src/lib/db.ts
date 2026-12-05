@@ -35,6 +35,20 @@ const memWatchlist = new Map<string, WatchlistEntry>();
 const memHistory: SearchHistoryEntry[] = [];
 let memHistorySeq = 1;
 
+export interface AlertSubscription {
+  id: number;
+  name: string;
+  whatsapp: string;
+  keywords: string;
+  city: string;
+  maxBudget: string;
+  plan: "pro_monthly" | "business";
+  createdAt: string;
+}
+
+const memAlerts: AlertSubscription[] = [];
+let memAlertSeq = 1;
+
 function getDb(): SqliteDatabase | null {
   if (dbUnavailable) return null;
   if (dbInstance) return dbInstance;
@@ -100,6 +114,17 @@ function getDb(): SqliteDatabase | null {
         query TEXT NOT NULL,
         filters_json TEXT NOT NULL,
         result_count INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS alert_subscribers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        whatsapp TEXT NOT NULL,
+        keywords TEXT NOT NULL,
+        city TEXT NOT NULL DEFAULT '',
+        max_budget TEXT NOT NULL DEFAULT '',
+        plan TEXT NOT NULL DEFAULT 'pro_monthly',
         created_at TEXT NOT NULL
       );
     `);
@@ -505,4 +530,74 @@ export function clearSearchHistory(): void {
     return;
   }
   db.prepare("DELETE FROM search_history").run();
+}
+
+export function saveAlertSubscription(input: {
+  name: string;
+  whatsapp: string;
+  keywords: string;
+  city?: string;
+  maxBudget?: string;
+  plan?: "pro_monthly" | "business";
+}): AlertSubscription {
+  const now = new Date().toISOString();
+  const plan = input.plan ?? "pro_monthly";
+  const city = (input.city ?? "").trim();
+  const maxBudget = (input.maxBudget ?? "").replace(/\D/g, "");
+  const db = getDb();
+
+  if (!db) {
+    const entry: AlertSubscription = {
+      id: memAlertSeq++,
+      name: input.name.trim(),
+      whatsapp: input.whatsapp.trim(),
+      keywords: input.keywords.trim(),
+      city,
+      maxBudget,
+      plan,
+      createdAt: now,
+    };
+    memAlerts.unshift(entry);
+    return entry;
+  }
+
+  db.prepare(
+    `INSERT INTO alert_subscribers (name, whatsapp, keywords, city, max_budget, plan, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(input.name.trim(), input.whatsapp.trim(), input.keywords.trim(), city, maxBudget, plan, now);
+
+  const latest = db
+    .prepare("SELECT * FROM alert_subscribers ORDER BY id DESC LIMIT 1")
+    .get() as Record<string, unknown>;
+
+  return {
+    id: Number(latest.id),
+    name: String(latest.name),
+    whatsapp: String(latest.whatsapp),
+    keywords: String(latest.keywords),
+    city: String(latest.city ?? ""),
+    maxBudget: String(latest.max_budget ?? ""),
+    plan: (latest.plan as AlertSubscription["plan"]) ?? "pro_monthly",
+    createdAt: String(latest.created_at),
+  };
+}
+
+export function listAlertSubscriptions(): AlertSubscription[] {
+  const db = getDb();
+  if (!db) return memAlerts.slice(0, 50);
+
+  const rows = db
+    .prepare("SELECT * FROM alert_subscribers ORDER BY id DESC LIMIT 50")
+    .all() as Array<Record<string, unknown>>;
+
+  return rows.map((r) => ({
+    id: Number(r.id),
+    name: String(r.name),
+    whatsapp: String(r.whatsapp),
+    keywords: String(r.keywords),
+    city: String(r.city ?? ""),
+    maxBudget: String(r.max_budget ?? ""),
+    plan: (r.plan as AlertSubscription["plan"]) ?? "pro_monthly",
+    createdAt: String(r.created_at),
+  }));
 }

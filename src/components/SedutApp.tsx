@@ -5,6 +5,7 @@ import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
+  BellRing,
   Bookmark,
   CheckCircle2,
   ChevronLeft,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { AuctionCard } from "./AuctionCard";
 import { DetailDrawer } from "./DetailDrawer";
+import { ProModal } from "./ProModal";
 import { SedutLogo } from "./SedutLogo";
 import { WatchlistView } from "./WatchlistView";
 import { formatDateTimeId, formatShortRupiah } from "@/lib/format";
@@ -74,7 +76,10 @@ export function SedutApp() {
   const [error, setError] = useState<string | null>(null);
 
   // Detail Drawer
+  // Detail Drawer & Pro Modal
   const [selectedItem, setSelectedItem] = useState<AuctionItem | null>(null);
+  const [proModalOpen, setProModalOpen] = useState(false);
+  const [proPrefill, setProPrefill] = useState<{ keywords?: string; city?: string }>({});
 
   // Watchlist & History
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>([]);
@@ -500,49 +505,67 @@ export function SedutApp() {
             </motion.div>
 
             {/* Shared layoutId Tab Switcher */}
-            <nav className="relative flex items-center gap-0.5 rounded-xl bg-stone-100/90 p-0.5 sm:gap-1 sm:p-1">
-              {navItems.map((nav) => {
-                const isActive = tab === nav.id;
-                return (
-                  <motion.button
-                    key={nav.id}
-                    type="button"
-                    whileTap={{ scale: 0.96 }}
-                    transition={SPRING_SNAPPY}
-                    onClick={() => setTab(nav.id)}
-                    aria-label={nav.label}
-                    className={`relative z-10 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${
-                      isActive
-                        ? "text-stone-900"
-                        : "text-stone-600 hover:text-stone-900"
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="nav-active-tab"
-                        transition={SPRING_SNAPPY}
-                        className="absolute inset-0 -z-10 rounded-lg bg-white shadow-2xs"
-                      />
-                    )}
-                    {nav.icon}
-                    <span className={nav.hideLabelOnMobile ? "hidden sm:inline" : ""}>
-                      {nav.label}
-                    </span>
-                    {nav.badge != null && nav.badge > 0 && (
-                      <motion.span
-                        key={nav.badge}
-                        initial={{ scale: 0.7 }}
-                        animate={{ scale: 1 }}
-                        transition={SPRING_SNAPPY}
-                        className="rounded-full bg-orange-600 px-1.5 text-[10px] text-white"
-                      >
-                        {nav.badge}
-                      </motion.span>
-                    )}
-                  </motion.button>
-                );
-              })}
-            </nav>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <nav className="relative flex items-center gap-0.5 rounded-xl bg-stone-100/90 p-0.5 sm:gap-1 sm:p-1">
+                {navItems.map((nav) => {
+                  const isActive = tab === nav.id;
+                  return (
+                    <motion.button
+                      key={nav.id}
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      transition={SPRING_SNAPPY}
+                      onClick={() => setTab(nav.id)}
+                      aria-label={nav.label}
+                      className={`relative z-10 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${
+                        isActive
+                          ? "text-stone-900"
+                          : "text-stone-600 hover:text-stone-900"
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="nav-active-tab"
+                          transition={SPRING_SNAPPY}
+                          className="absolute inset-0 -z-10 rounded-lg bg-white shadow-2xs"
+                        />
+                      )}
+                      {nav.icon}
+                      <span className={nav.hideLabelOnMobile ? "hidden sm:inline" : ""}>
+                        {nav.label}
+                      </span>
+                      {nav.badge != null && nav.badge > 0 && (
+                        <motion.span
+                          key={nav.badge}
+                          initial={{ scale: 0.7 }}
+                          animate={{ scale: 1 }}
+                          transition={SPRING_SNAPPY}
+                          className="rounded-full bg-orange-600 px-1.5 text-[10px] text-white"
+                        >
+                          {nav.badge}
+                        </motion.span>
+                      )}
+                    </motion.button>
+                  );
+                })}
+              </nav>
+
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.95 }}
+                transition={SPRING_SNAPPY}
+                onClick={() => {
+                  setProPrefill({ keywords: query || "kabel, genset, tembaga", city });
+                  setProModalOpen(true);
+                }}
+                aria-label="Alert WA"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-800 transition-colors hover:bg-orange-100 sm:px-3"
+              >
+                <BellRing className="h-3.5 w-3.5 text-orange-600" />
+                <span className="hidden sm:inline">Alert WA</span>
+              </motion.button>
+            </div>
           </div>
         </header>
 
@@ -1168,6 +1191,19 @@ export function SedutApp() {
           onClose={() => setSelectedItem(null)}
           onToggleSave={handleToggleSave}
           onUpdateNotes={handleUpdateNotes}
+          onOpenPro={(prefill) => {
+            setSelectedItem(null);
+            setProPrefill(prefill);
+            setProModalOpen(true);
+          }}
+        />
+
+        <ProModal
+          open={proModalOpen}
+          defaultKeywords={proPrefill.keywords}
+          defaultCity={proPrefill.city}
+          onClose={() => setProModalOpen(false)}
+          onSuccess={(msg) => showToast(msg)}
         />
 
         {/* Animated Toast */}

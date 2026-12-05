@@ -15,12 +15,14 @@ import {
   FileText,
   Loader2,
   MapPin,
+  MessageCircle,
   Phone,
   ShieldCheck,
   X,
 } from "lucide-react";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { getLelangGoIdDetailClient } from "@/lib/client-lelang";
+import { buildSurveyLeadMessage, buildWhatsAppUrl } from "@/lib/monetization";
 import { getPlaceholderForItem } from "@/lib/placeholders";
 import {
   backdropVariants,
@@ -37,6 +39,7 @@ interface DetailDrawerProps {
   onClose: () => void;
   onToggleSave: (item: AuctionItem, notes?: string) => void;
   onUpdateNotes?: (uid: string, notes: string) => void;
+  onOpenPro?: (prefill: { keywords: string; city?: string }) => void;
 }
 
 function DrawerAccordion({
@@ -107,6 +110,7 @@ export function DetailDrawer({
   onClose,
   onToggleSave,
   onUpdateNotes,
+  onOpenPro,
 }: DetailDrawerProps) {
   const [detail, setDetail] = useState<AuctionDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -585,6 +589,54 @@ export function DetailDrawer({
                   {active.sourceUrl}
                 </div>
               </DrawerAccordion>
+
+              {/* Lead-gen CTA: Survei / Ongkir / Alert Serupa */}
+              {(() => {
+                const surveyWaUrl = buildWhatsAppUrl(buildSurveyLeadMessage(active));
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-orange-200/80 bg-[#FAF7F5] px-4 py-3 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-stone-900">
+                        Butuh survei atau ongkir?
+                      </div>
+                      <div className="text-[11px] text-stone-500">
+                        Bantuan cek fisik & pendampingan lelang.
+                      </div>
+                    </div>
+                    {surveyWaUrl ? (
+                      <motion.a
+                        href={surveyWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        transition={SPRING_SNAPPY}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Tanya WA
+                      </motion.a>
+                    ) : (
+                      <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        transition={SPRING_SNAPPY}
+                        onClick={() =>
+                          onOpenPro?.({
+                            keywords: active.matchedTags?.join(", ") || active.title.slice(0, 40),
+                            city: active.location,
+                          })
+                        }
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Alert Serupa
+                      </motion.button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Sticky Footer */}

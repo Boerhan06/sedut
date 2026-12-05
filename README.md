@@ -44,12 +44,21 @@ npm run dev
 
 Buka **http://localhost:3000** di browser.
 
-## Identitas & Logo
+## Konfigurasi Monetisasi (Opsional di Vercel Env Vars)
+
+Tambahkan variabel berikut di **Vercel → Project Settings → Environment Variables** untuk mengaktifkan checkout WhatsApp / QRIS:
+
+- `NEXT_PUBLIC_WA_NUMBER` — Nomor WhatsApp bisnis (format `628xxxxxxxxxx`) untuk konfirmasi **Alert WA Pro** dan CTA **Tanya Survei/Ongkir** di panel detail.
+- `NEXT_PUBLIC_PRO_CHECKOUT_URL` — Link pembayaran QRIS/VA (misal Mayar / Midtrans / Lynk.id) untuk pembayaran langganan otomatis.
+
+## Identitas, Logo & Lisensi
 
 Logo SVG tersimpan sebagai kode di:
 - `public/logo.svg` — aset SVG utama (profil, README, favicon)
 - `src/app/icon.svg` — ikon tab browser otomatis Next.js App Router
 - `src/components/SedutLogo.tsx` — komponen React SVG untuk avatar & header aplikasi
+
+Hak cipta dilindungi di bawah [LICENSE](./LICENSE) (**Proprietary — All Rights Reserved**).
 
 ---
 
