@@ -21,7 +21,9 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Sedut Lelang — Radar Lelang Kabel, PLN & Industri",
   description:
-    "Agregasi real-time lot lelang kabel, kelistrikan, PLN, scrap, dan pabrik dari lelang.go.id, PLN Nusantara Power, Koelak, Bank Mandiri, dan Balai Lelang Harmoni.",
+    "Agregasi real-time lot lelang kabel, kelistrikan, PLN, scrap, dan pabrik dari lelang.go.id, JBA Alat Berat, Koelak, Bank Mandiri, dan Balai Lelang Harmoni.",
+  authors: [{ name: "Burhan Abdur Rahman" }],
+  creator: "Burhan Abdur Rahman",
   icons: {
     icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
     shortcut: ["/logo.svg"],

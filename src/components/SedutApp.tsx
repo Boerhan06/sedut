@@ -1149,10 +1149,12 @@ export function SedutApp() {
 
         {/* Subtle Brand Footer with Profile Avatar */}
         <footer className="mt-8 border-t border-stone-200/70 bg-white/60">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 text-xs text-stone-500 sm:px-6">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-stone-500 sm:px-6">
             <div className="flex items-center gap-2">
               <SedutLogo size={22} rounded="full" className="ring-1" />
               <span className="font-semibold text-stone-700">Sedut Lelang</span>
+              <span className="text-stone-300">·</span>
+              <span className="text-stone-500">by Burhan Abdur Rahman</span>
             </div>
             <span>5 Sumber Live Terverifikasi</span>
           </div>

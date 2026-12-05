@@ -50,3 +50,9 @@ Logo SVG tersimpan sebagai kode di:
 - `public/logo.svg` — aset SVG utama (profil, README, favicon)
 - `src/app/icon.svg` — ikon tab browser otomatis Next.js App Router
 - `src/components/SedutLogo.tsx` — komponen React SVG untuk avatar & header aplikasi
+
+---
+
+<p align="center">
+  Dibuat oleh <strong>Burhan Abdur Rahman</strong>
+</p>
