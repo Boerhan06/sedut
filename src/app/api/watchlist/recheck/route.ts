@@ -3,6 +3,8 @@ import { getAuctionDetail } from "@/lib/adapters";
 import { listWatchlist, recordWatchlistRecheck } from "@/lib/db";
 import { formatRupiah } from "@/lib/format";
 
+export const maxDuration = 30;
+
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as { uid?: string };

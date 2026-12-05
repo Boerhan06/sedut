@@ -51,10 +51,10 @@ export function WatchlistView({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: EASE_SMOOTH }}
-        className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"
+        className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center"
       >
-        <h3 className="text-sm font-bold text-slate-900">Watchlist Kosong</h3>
-        <p className="mt-1 text-xs text-slate-500">
+        <h3 className="text-sm font-bold text-stone-900">Watchlist Kosong</h3>
+        <p className="mt-1 text-xs text-stone-500">
           Simpan lot dari katalog untuk memantau harga dan status.
         </p>
       </motion.div>
@@ -63,15 +63,15 @@ export function WatchlistView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-bold text-slate-900">Watchlist</h2>
+          <h2 className="text-sm font-bold text-stone-900">Watchlist</h2>
           <motion.span
             key={items.length}
             initial={{ scale: 0.8 }}
             animate={{ scale: 1 }}
             transition={SPRING_SNAPPY}
-            className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700"
+            className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-800"
           >
             {items.length}
           </motion.span>
@@ -83,7 +83,7 @@ export function WatchlistView({
             whileTap={{ scale: 0.96 }}
             transition={SPRING_SNAPPY}
             onClick={onExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh CSV
@@ -96,7 +96,7 @@ export function WatchlistView({
             variants={{ hover: { scale: 1.02 } }}
             transition={SPRING_SNAPPY}
             onClick={() => onRecheck()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
           >
             {recheckingAll ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -147,7 +147,7 @@ export function WatchlistView({
                 exit="exit"
                 whileHover={{ y: -2 }}
                 transition={SPRING_SNAPPY}
-                className="rounded-xl border border-slate-200 bg-white p-3 transition-colors hover:border-teal-600/40 hover:shadow-xs sm:p-4"
+                className="rounded-xl border border-stone-200 bg-white p-3 transition-colors hover:border-orange-300 hover:shadow-xs sm:p-4"
               >
                 <div className="flex flex-row gap-3 sm:gap-4">
                   {w.thumbnailUrl && (
@@ -155,13 +155,13 @@ export function WatchlistView({
                     <img
                       src={w.thumbnailUrl}
                       alt={w.title}
-                      className="h-20 w-20 shrink-0 rounded-lg border border-slate-200 object-cover sm:h-24 sm:w-36"
+                      className="h-20 w-20 shrink-0 rounded-lg border border-stone-200 object-cover sm:h-24 sm:w-36"
                     />
                   )}
 
                   <div className="min-w-0 flex-1 space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">
+                      <span className="rounded bg-stone-900 px-2 py-0.5 text-[11px] font-semibold text-white">
                         {sourceShort}
                       </span>
                       <span
@@ -182,7 +182,7 @@ export function WatchlistView({
                         )}
                         {statusLabel}
                       </span>
-                      <span className="truncate text-slate-500">{w.location}</span>
+                      <span className="truncate text-stone-500">{w.location}</span>
                     </div>
 
                     <h3
@@ -206,13 +206,13 @@ export function WatchlistView({
                           fetchedAt: w.lastCheckedAt,
                         })
                       }
-                      className="cursor-pointer text-[14px] font-bold text-slate-900 transition-colors hover:text-teal-700 sm:text-[15px]"
+                      className="cursor-pointer text-[14px] font-bold text-stone-900 transition-colors hover:text-orange-700 sm:text-[15px]"
                     >
                       {w.title}
                     </h3>
 
                     <div className="flex flex-wrap items-baseline gap-3">
-                      <span className="tabular-nums text-base font-bold text-slate-900">
+                      <span className="tabular-nums text-base font-bold text-stone-900">
                         {w.priceLimit > 0 ? formatRupiah(w.priceLimit) : "Cek di Situs"}
                       </span>
                       {priceDiff !== 0 && (
@@ -232,7 +232,7 @@ export function WatchlistView({
                         </span>
                       )}
                       {w.endDate && (
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-stone-500">
                           Batas {formatDateTimeId(w.endDate)}
                         </span>
                       )}
@@ -247,7 +247,7 @@ export function WatchlistView({
                           setDraftNotes((prev) => ({ ...prev, [w.uid]: e.target.value }))
                         }
                         placeholder="Tambah catatan..."
-                        className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
+                        className="flex-1 rounded-lg border border-stone-200 px-3 py-1.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none"
                       />
                       <AnimatePresence>
                         {draftNotes[w.uid] !== undefined && draftNotes[w.uid] !== w.notes && (
@@ -260,7 +260,7 @@ export function WatchlistView({
                             whileTap={{ scale: 0.96 }}
                             transition={SPRING_SNAPPY}
                             onClick={() => onUpdateNotes(w.uid, draftNotes[w.uid])}
-                            className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                            className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800"
                           >
                             Simpan
                           </motion.button>
@@ -277,7 +277,7 @@ export function WatchlistView({
                         whileTap={{ scale: 0.96 }}
                         transition={SPRING_SNAPPY}
                         onClick={() => onRecheck(w.uid)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -294,7 +294,7 @@ export function WatchlistView({
                         whileTap={{ scale: 0.96 }}
                         variants={{ hover: { scale: 1.02 } }}
                         transition={SPRING_SNAPPY}
-                        className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-800 hover:bg-orange-100"
                       >
                         Buka Asli
                         <motion.span

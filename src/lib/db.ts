@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import type {
   AuctionItem,
   AuctionSourceId,
@@ -9,73 +8,108 @@ import type {
   WatchlistEntry,
 } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DATA_DIR = IS_VERCEL ? "/tmp" : path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "sedut.db");
 
-let dbInstance: DatabaseSync | null = null;
+interface SqliteStatement {
+  get(...args: unknown[]): unknown;
+  all(...args: unknown[]): unknown[];
+  run(...args: unknown[]): { changes?: number | bigint };
+}
 
-export function getDb(): DatabaseSync {
+interface SqliteDatabase {
+  exec(sql: string): void;
+  prepare(sql: string): SqliteStatement;
+}
+
+let dbInstance: SqliteDatabase | null = null;
+let dbUnavailable = false;
+
+// Graceful in-memory fallback if node:sqlite is unavailable in a serverless runtime
+const memCache = new Map<
+  string,
+  { items: AuctionItem[]; totalAvailable: number; fetchedAt: number }
+>();
+const memWatchlist = new Map<string, WatchlistEntry>();
+const memHistory: SearchHistoryEntry[] = [];
+let memHistorySeq = 1;
+
+function getDb(): SqliteDatabase | null {
+  if (dbUnavailable) return null;
   if (dbInstance) return dbInstance;
 
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    // Load node:sqlite dynamically so bundlers & older Node runtimes never fail
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const dynamicRequire = Function("return require")() as NodeRequire;
+    const { DatabaseSync } = dynamicRequire("node:sqlite") as {
+      DatabaseSync: new (filename: string) => SqliteDatabase;
+    };
+
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+
+    const db = new DatabaseSync(DB_PATH);
+    db.exec(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA foreign_keys = ON;
+
+      CREATE TABLE IF NOT EXISTS search_cache (
+        cache_key TEXT PRIMARY KEY,
+        source TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        total_available INTEGER NOT NULL DEFAULT 0,
+        fetched_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS watchlist (
+        uid TEXT PRIMARY KEY,
+        source TEXT NOT NULL,
+        external_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        category TEXT,
+        price_limit INTEGER NOT NULL,
+        initial_price_limit INTEGER NOT NULL,
+        deposit_amount INTEGER,
+        location TEXT NOT NULL,
+        organizer TEXT NOT NULL,
+        end_date TEXT,
+        status TEXT NOT NULL,
+        thumbnail_url TEXT,
+        source_url TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        saved_at TEXT NOT NULL,
+        last_checked_at TEXT NOT NULL,
+        last_check_status TEXT NOT NULL DEFAULT 'ok',
+        last_check_message TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS price_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid TEXT NOT NULL,
+        price_limit INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        checked_at TEXT NOT NULL,
+        FOREIGN KEY (uid) REFERENCES watchlist(uid) ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS search_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        query TEXT NOT NULL,
+        filters_json TEXT NOT NULL,
+        result_count INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+    `);
+
+    dbInstance = db;
+    return db;
+  } catch {
+    dbUnavailable = true;
+    return null;
   }
-
-  const db = new DatabaseSync(DB_PATH);
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
-
-    CREATE TABLE IF NOT EXISTS search_cache (
-      cache_key TEXT PRIMARY KEY,
-      source TEXT NOT NULL,
-      payload_json TEXT NOT NULL,
-      total_available INTEGER NOT NULL DEFAULT 0,
-      fetched_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS watchlist (
-      uid TEXT PRIMARY KEY,
-      source TEXT NOT NULL,
-      external_id TEXT NOT NULL,
-      title TEXT NOT NULL,
-      category TEXT,
-      price_limit INTEGER NOT NULL,
-      initial_price_limit INTEGER NOT NULL,
-      deposit_amount INTEGER,
-      location TEXT NOT NULL,
-      organizer TEXT NOT NULL,
-      end_date TEXT,
-      status TEXT NOT NULL,
-      thumbnail_url TEXT,
-      source_url TEXT NOT NULL,
-      notes TEXT NOT NULL DEFAULT '',
-      saved_at TEXT NOT NULL,
-      last_checked_at TEXT NOT NULL,
-      last_check_status TEXT NOT NULL DEFAULT 'ok',
-      last_check_message TEXT
-    );
-
-    CREATE TABLE IF NOT EXISTS price_history (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      uid TEXT NOT NULL,
-      price_limit INTEGER NOT NULL,
-      status TEXT NOT NULL,
-      checked_at TEXT NOT NULL,
-      FOREIGN KEY (uid) REFERENCES watchlist(uid) ON DELETE CASCADE
-    );
-
-    CREATE TABLE IF NOT EXISTS search_history (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      query TEXT NOT NULL,
-      filters_json TEXT NOT NULL,
-      result_count INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
-    );
-  `);
-
-  dbInstance = db;
-  return db;
 }
 
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -85,6 +119,14 @@ export function getCachedSourceResult(
   allowStale = false
 ): { items: AuctionItem[]; totalAvailable: number; fetchedAt: number; isStale: boolean } | null {
   const db = getDb();
+  if (!db) {
+    const hit = memCache.get(cacheKey);
+    if (!hit) return null;
+    const isStale = Date.now() - hit.fetchedAt > CACHE_TTL_MS;
+    if (isStale && !allowStale) return null;
+    return { ...hit, isStale };
+  }
+
   const row = db
     .prepare(
       "SELECT payload_json, total_available, fetched_at FROM search_cache WHERE cache_key = ?"
@@ -118,6 +160,11 @@ export function setCachedSourceResult(
   totalAvailable: number
 ): void {
   const db = getDb();
+  if (!db) {
+    memCache.set(cacheKey, { items, totalAvailable, fetchedAt: Date.now() });
+    return;
+  }
+
   db.prepare(
     `INSERT INTO search_cache (cache_key, source, payload_json, total_available, fetched_at)
      VALUES (?, ?, ?, ?, ?)
@@ -130,6 +177,12 @@ export function setCachedSourceResult(
 
 export function listWatchlist(): WatchlistEntry[] {
   const db = getDb();
+  if (!db) {
+    return Array.from(memWatchlist.values()).sort((a, b) =>
+      b.savedAt.localeCompare(a.savedAt)
+    );
+  }
+
   const rows = db
     .prepare("SELECT * FROM watchlist ORDER BY saved_at DESC")
     .all() as Array<Record<string, unknown>>;
@@ -177,6 +230,37 @@ export function listWatchlist(): WatchlistEntry[] {
 export function upsertWatchlistItem(item: AuctionItem, notes = ""): WatchlistEntry {
   const db = getDb();
   const now = new Date().toISOString();
+
+  if (!db) {
+    const existing = memWatchlist.get(item.uid);
+    const entry: WatchlistEntry = {
+      uid: item.uid,
+      source: item.source,
+      externalId: item.externalId,
+      title: item.title,
+      category: item.category ?? null,
+      priceLimit: item.priceLimit,
+      initialPriceLimit: existing?.initialPriceLimit ?? item.priceLimit,
+      depositAmount: item.depositAmount ?? null,
+      location: item.location,
+      organizer: item.organizer,
+      endDate: item.endDate ?? null,
+      status: item.status,
+      thumbnailUrl: item.thumbnailUrl ?? null,
+      sourceUrl: item.sourceUrl,
+      notes: notes || existing?.notes || "",
+      savedAt: existing?.savedAt ?? now,
+      lastCheckedAt: now,
+      lastCheckStatus: existing?.lastCheckStatus ?? "ok",
+      lastCheckMessage: existing?.lastCheckMessage ?? "Tersimpan dari data live",
+      priceHistory: existing?.priceHistory ?? [
+        { id: 1, uid: item.uid, priceLimit: item.priceLimit, status: item.status, checkedAt: now },
+      ],
+    };
+    memWatchlist.set(item.uid, entry);
+    return entry;
+  }
+
   const existing = db
     .prepare("SELECT uid, notes, initial_price_limit, saved_at FROM watchlist WHERE uid = ?")
     .get(item.uid) as
@@ -242,6 +326,13 @@ export function upsertWatchlistItem(item: AuctionItem, notes = ""): WatchlistEnt
 
 export function updateWatchlistNotes(uid: string, notes: string): boolean {
   const db = getDb();
+  if (!db) {
+    const existing = memWatchlist.get(uid);
+    if (!existing) return false;
+    memWatchlist.set(uid, { ...existing, notes });
+    return true;
+  }
+
   const res = db
     .prepare("UPDATE watchlist SET notes = ? WHERE uid = ?")
     .run(notes, uid);
@@ -250,6 +341,9 @@ export function updateWatchlistNotes(uid: string, notes: string): boolean {
 
 export function removeWatchlistItem(uid: string): boolean {
   const db = getDb();
+  if (!db) {
+    return memWatchlist.delete(uid);
+  }
   const res = db.prepare("DELETE FROM watchlist WHERE uid = ?").run(uid);
   return Number(res.changes) > 0;
 }
@@ -266,6 +360,35 @@ export function recordWatchlistRecheck(
 ): void {
   const db = getDb();
   const now = new Date().toISOString();
+
+  if (!db) {
+    const current = memWatchlist.get(uid);
+    if (!current) return;
+    const nextPrice = update.priceLimit ?? current.priceLimit;
+    const nextStatus = update.status ?? current.status;
+    const nextHistory = [...(current.priceHistory ?? [])];
+    if (nextPrice !== current.priceLimit || nextStatus !== current.status) {
+      nextHistory.unshift({
+        id: nextHistory.length + 1,
+        uid,
+        priceLimit: nextPrice,
+        status: nextStatus,
+        checkedAt: now,
+      });
+    }
+    memWatchlist.set(uid, {
+      ...current,
+      priceLimit: nextPrice,
+      status: nextStatus,
+      endDate: update.endDate !== undefined ? update.endDate : current.endDate,
+      lastCheckedAt: now,
+      lastCheckStatus: update.lastCheckStatus,
+      lastCheckMessage: update.lastCheckMessage,
+      priceHistory: nextHistory.slice(0, 10),
+    });
+    return;
+  }
+
   const current = db
     .prepare("SELECT price_limit, status, end_date FROM watchlist WHERE uid = ?")
     .get(uid) as
@@ -312,14 +435,32 @@ export function saveSearchHistory(
   if (!trimmed && !filters.category && !filters.city && !filters.minPrice && !filters.maxPrice) {
     return;
   }
+  const now = new Date().toISOString();
   const db = getDb();
+
+  if (!db) {
+    const latest = memHistory[0];
+    if (latest && latest.query === trimmed && JSON.stringify(latest.filters) === JSON.stringify(filters)) {
+      latest.resultCount = resultCount;
+      latest.createdAt = now;
+      return;
+    }
+    memHistory.unshift({
+      id: memHistorySeq++,
+      query: trimmed,
+      filters,
+      resultCount,
+      createdAt: now,
+    });
+    if (memHistory.length > 30) memHistory.length = 30;
+    return;
+  }
+
   const filtersJson = JSON.stringify(filters);
-  // Avoid duplicating the exact most recent search
   const latest = db
     .prepare("SELECT id, query, filters_json FROM search_history ORDER BY id DESC LIMIT 1")
     .get() as { id: number; query: string; filters_json: string } | undefined;
 
-  const now = new Date().toISOString();
   if (latest && latest.query === trimmed && latest.filters_json === filtersJson) {
     db.prepare("UPDATE search_history SET result_count = ?, created_at = ? WHERE id = ?").run(
       resultCount,
@@ -333,7 +474,6 @@ export function saveSearchHistory(
     "INSERT INTO search_history (query, filters_json, result_count, created_at) VALUES (?, ?, ?, ?)"
   ).run(trimmed, filtersJson, resultCount, now);
 
-  // Keep last 30 history entries
   db.prepare(
     "DELETE FROM search_history WHERE id NOT IN (SELECT id FROM search_history ORDER BY id DESC LIMIT 30)"
   ).run();
@@ -341,6 +481,10 @@ export function saveSearchHistory(
 
 export function listSearchHistory(): SearchHistoryEntry[] {
   const db = getDb();
+  if (!db) {
+    return memHistory.slice(0, 20);
+  }
+
   const rows = db
     .prepare("SELECT * FROM search_history ORDER BY id DESC LIMIT 20")
     .all() as Array<Record<string, unknown>>;
@@ -356,5 +500,9 @@ export function listSearchHistory(): SearchHistoryEntry[] {
 
 export function clearSearchHistory(): void {
   const db = getDb();
+  if (!db) {
+    memHistory.length = 0;
+    return;
+  }
   db.prepare("DELETE FROM search_history").run();
 }

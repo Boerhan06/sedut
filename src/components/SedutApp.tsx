@@ -12,7 +12,6 @@ import {
   Clock,
   Database,
   Download,
-  Gavel,
   History,
   Loader2,
   MapPin,
@@ -24,6 +23,7 @@ import {
 } from "lucide-react";
 import { AuctionCard } from "./AuctionCard";
 import { DetailDrawer } from "./DetailDrawer";
+import { SedutLogo } from "./SedutLogo";
 import { WatchlistView } from "./WatchlistView";
 import { formatDateTimeId, formatShortRupiah } from "@/lib/format";
 import {
@@ -406,27 +406,25 @@ export function SedutApp() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="min-h-screen bg-[#FAF7F5] text-stone-900">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+        <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/95 backdrop-blur-xs">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
             <motion.div
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               transition={SPRING_SNAPPY}
               onClick={() => setTab("catalog")}
-              className="flex cursor-pointer items-center gap-2"
+              className="flex cursor-pointer items-center gap-2.5"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
-                <Gavel className="h-4 w-4" />
-              </div>
-              <h1 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+              <SedutLogo size={34} rounded="full" />
+              <h1 className="text-sm font-bold tracking-tight text-stone-900 sm:text-base">
                 Sedut Lelang
               </h1>
             </motion.div>
 
             {/* Shared layoutId Tab Switcher */}
-            <nav className="relative flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 sm:gap-1 sm:p-1">
+            <nav className="relative flex items-center gap-0.5 rounded-xl bg-stone-100/90 p-0.5 sm:gap-1 sm:p-1">
               {navItems.map((nav) => {
                 const isActive = tab === nav.id;
                 return (
@@ -437,17 +435,17 @@ export function SedutApp() {
                     transition={SPRING_SNAPPY}
                     onClick={() => setTab(nav.id)}
                     aria-label={nav.label}
-                    className={`relative z-10 inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${
+                    className={`relative z-10 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${
                       isActive
-                        ? "text-slate-900"
-                        : "text-slate-600 hover:text-slate-900"
+                        ? "text-stone-900"
+                        : "text-stone-600 hover:text-stone-900"
                     }`}
                   >
                     {isActive && (
                       <motion.span
                         layoutId="nav-active-tab"
                         transition={SPRING_SNAPPY}
-                        className="absolute inset-0 -z-10 rounded-md bg-white shadow-2xs"
+                        className="absolute inset-0 -z-10 rounded-lg bg-white shadow-2xs"
                       />
                     )}
                     {nav.icon}
@@ -460,7 +458,7 @@ export function SedutApp() {
                         initial={{ scale: 0.7 }}
                         animate={{ scale: 1 }}
                         transition={SPRING_SNAPPY}
-                        className="rounded-full bg-teal-700 px-1.5 text-[10px] text-white"
+                        className="rounded-full bg-orange-600 px-1.5 text-[10px] text-white"
                       >
                         {nav.badge}
                       </motion.span>
@@ -487,18 +485,18 @@ export function SedutApp() {
                 <motion.section
                   layout
                   transition={SPRING_SNAPPY}
-                  className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs sm:rounded-2xl sm:p-4"
+                  className="rounded-xl border border-stone-200/90 bg-white p-3 shadow-2xs sm:rounded-2xl sm:p-4"
                 >
                   <form onSubmit={handleSearchSubmit} className="space-y-2.5 sm:space-y-3.5">
                     <div className="flex items-center gap-1.5 sm:gap-2">
                       <div className="relative min-w-0 flex-1">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 sm:left-3.5" />
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400 sm:left-3.5" />
                         <input
                           type="text"
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
                           placeholder="Cari kabel, PLN, pabrik..."
-                          className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 transition-shadow focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 sm:py-2.5 sm:pl-10 sm:pr-4 sm:text-sm"
+                          className="w-full rounded-xl border border-stone-300/90 bg-white py-2 pl-9 pr-3 text-xs text-stone-900 placeholder:text-stone-400 transition-shadow focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 sm:py-2.5 sm:pl-10 sm:pr-4 sm:text-sm"
                         />
                       </div>
                       <motion.button
@@ -510,8 +508,8 @@ export function SedutApp() {
                         aria-label="Filter"
                         className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:py-2.5 ${
                           showFilters || activeFilterCount > 0
-                            ? "border-teal-600 bg-teal-50 text-teal-800"
-                            : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                            ? "border-orange-300 bg-orange-50 text-orange-800"
+                            : "border-stone-300/90 bg-white text-stone-700 hover:bg-stone-50"
                         }`}
                       >
                         <SlidersHorizontal className="h-4 w-4" />
@@ -522,7 +520,7 @@ export function SedutApp() {
                             initial={{ scale: 0.6 }}
                             animate={{ scale: 1 }}
                             transition={SPRING_SNAPPY}
-                            className="rounded-full bg-teal-700 px-1.5 text-[10px] text-white"
+                            className="rounded-full bg-orange-600 px-1.5 text-[10px] text-white"
                           >
                             {activeFilterCount}
                           </motion.span>
@@ -534,7 +532,7 @@ export function SedutApp() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.96 }}
                         transition={SPRING_SNAPPY}
-                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:opacity-60 sm:px-5 sm:py-2.5 sm:text-sm"
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs shadow-orange-600/15 transition-colors hover:bg-orange-700 disabled:opacity-60 sm:px-5 sm:py-2.5 sm:text-sm"
                       >
                         {loading ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -560,26 +558,26 @@ export function SedutApp() {
                             transition: { duration: 0.16, ease: EASE_SMOOTH },
                           }}
                           transition={SPRING_SNAPPY}
-                          className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                          className="space-y-3 rounded-xl border border-stone-200 bg-stone-50/90 p-4"
                         >
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                             <div>
-                              <label className="block text-xs font-semibold text-slate-600">
+                              <label className="block text-xs font-semibold text-stone-600">
                                 Kota
                               </label>
                               <div className="relative mt-1">
-                                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
                                 <input
                                   type="text"
                                   value={city}
                                   onChange={(e) => setCity(e.target.value)}
                                   placeholder="Bandung, Surabaya..."
-                                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs focus:border-teal-600 focus:outline-none"
+                                  className="w-full rounded-lg border border-stone-300 bg-white py-2 pl-8 pr-3 text-xs focus:border-orange-500 focus:outline-none"
                                 />
                               </div>
                             </div>
                             <div>
-                              <label className="block text-xs font-semibold text-slate-600">
+                              <label className="block text-xs font-semibold text-stone-600">
                                 Harga Min (Rp)
                               </label>
                               <input
@@ -589,11 +587,11 @@ export function SedutApp() {
                                 value={minPrice}
                                 onChange={(e) => setMinPrice(e.target.value)}
                                 placeholder="50000000"
-                                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs tabular-nums focus:border-teal-600 focus:outline-none"
+                                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs tabular-nums focus:border-orange-500 focus:outline-none"
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-semibold text-slate-600">
+                              <label className="block text-xs font-semibold text-stone-600">
                                 Harga Maks (Rp)
                               </label>
                               <input
@@ -603,14 +601,14 @@ export function SedutApp() {
                                 value={maxPrice}
                                 onChange={(e) => setMaxPrice(e.target.value)}
                                 placeholder="500000000"
-                                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs tabular-nums focus:border-teal-600 focus:outline-none"
+                                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs tabular-nums focus:border-orange-500 focus:outline-none"
                               />
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 pt-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200/80 pt-3">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="mr-1 text-xs font-semibold text-slate-600">
+                              <span className="mr-1 text-xs font-semibold text-stone-600">
                                 Sumber
                               </span>
                               {SOURCE_ORDER.map((srcId) => {
@@ -626,13 +624,13 @@ export function SedutApp() {
                                     onClick={() => toggleSource(srcId)}
                                     className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                                       active
-                                        ? "border-teal-600 bg-teal-50 text-teal-800"
-                                        : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
+                                        ? "border-orange-300 bg-orange-50 text-orange-800"
+                                        : "border-stone-200 bg-white text-stone-500 hover:border-stone-300"
                                     }`}
                                   >
                                     <span
                                       className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                                        active ? "bg-teal-600" : "bg-slate-300"
+                                        active ? "bg-orange-600" : "bg-stone-300"
                                       }`}
                                     />
                                     {meta.shortName}
@@ -648,7 +646,7 @@ export function SedutApp() {
                                 whileTap={{ scale: 0.96 }}
                                 transition={SPRING_SNAPPY}
                                 onClick={handleResetFilters}
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                                className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 Reset
@@ -658,7 +656,7 @@ export function SedutApp() {
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.96 }}
                                 transition={SPRING_SNAPPY}
-                                className="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                                className="rounded-lg bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-stone-800"
                               >
                                 Terapkan
                               </motion.button>
@@ -682,14 +680,14 @@ export function SedutApp() {
                             className={`relative z-10 shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors sm:text-xs ${
                               isActive
                                 ? "text-white"
-                                : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                                : "bg-stone-100 text-stone-600 hover:bg-orange-50 hover:text-orange-800"
                             }`}
                           >
                             {isActive && (
                               <motion.span
                                 layoutId="active-radar-preset"
                                 transition={SPRING_SNAPPY}
-                                className="absolute inset-0 -z-10 rounded-lg bg-slate-900"
+                                className="absolute inset-0 -z-10 rounded-lg bg-stone-900"
                               />
                             )}
                             {p.label}
@@ -720,9 +718,9 @@ export function SedutApp() {
                         }
                         className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 font-medium sm:gap-1.5 sm:px-2.5 ${
                           s.status === "live"
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            ? "border-emerald-200 bg-emerald-50/90 text-emerald-800"
                             : s.status === "cached"
-                              ? "border-sky-200 bg-sky-50 text-sky-800"
+                              ? "border-orange-200 bg-orange-50/90 text-orange-800"
                               : "border-rose-200 bg-rose-50 text-rose-800"
                         }`}
                       >
@@ -750,8 +748,8 @@ export function SedutApp() {
                       </motion.span>
                     ))}
                     {!data && loading && (
-                      <span className="inline-flex items-center gap-1.5 text-slate-500">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span className="inline-flex items-center gap-1.5 text-stone-500">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-600" />
                         Memuat...
                       </span>
                     )}
@@ -762,7 +760,7 @@ export function SedutApp() {
                       value={sort}
                       onChange={(e) => handleSortChange(e.target.value as SortOption)}
                       aria-label="Urutan"
-                      className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 focus:border-teal-600 focus:outline-none sm:flex-none sm:px-2.5"
+                      className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-semibold text-stone-700 focus:border-orange-500 focus:outline-none sm:flex-none sm:px-2.5"
                     >
                       <option value="relevance">Paling Relevan</option>
                       <option value="price_asc">Termurah</option>
@@ -780,7 +778,7 @@ export function SedutApp() {
                       onClick={() => runSearch({ refresh: true })}
                       title="Segarkan"
                       aria-label="Segarkan"
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
                     >
                       <motion.span
                         className="inline-flex"
@@ -801,7 +799,7 @@ export function SedutApp() {
                       onClick={() => handleExportCsv("search")}
                       title="Unduh CSV"
                       aria-label="Unduh CSV"
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">Unduh CSV</span>
@@ -837,13 +835,13 @@ export function SedutApp() {
                     {Array.from({ length: 6 }).map((_, idx) => (
                       <div
                         key={idx}
-                        className="flex flex-row overflow-hidden rounded-xl border border-slate-200 bg-white sm:flex-col"
+                        className="flex flex-row overflow-hidden rounded-xl border border-stone-200 bg-white sm:flex-col"
                       >
-                        <div className="w-28 shrink-0 animate-pulse bg-slate-200 sm:aspect-[16/10] sm:w-full" />
+                        <div className="w-28 shrink-0 animate-pulse bg-stone-200/80 sm:aspect-[16/10] sm:w-full" />
                         <div className="flex-1 space-y-2.5 p-3 sm:space-y-3 sm:p-4">
-                          <div className="h-3.5 w-4/5 animate-pulse rounded bg-slate-200 sm:h-4" />
-                          <div className="h-5 w-1/2 animate-pulse rounded bg-slate-200 sm:h-6" />
-                          <div className="h-3 w-2/3 animate-pulse rounded bg-slate-100" />
+                          <div className="h-3.5 w-4/5 animate-pulse rounded bg-stone-200/80 sm:h-4" />
+                          <div className="h-5 w-1/2 animate-pulse rounded bg-stone-200/80 sm:h-6" />
+                          <div className="h-3 w-2/3 animate-pulse rounded bg-stone-100" />
                         </div>
                       </div>
                     ))}
@@ -878,10 +876,10 @@ export function SedutApp() {
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true, amount: 0.15 }}
                       transition={TWEEN_FAST}
-                      className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs"
+                      className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3 text-xs"
                     >
-                      <span className="font-medium text-slate-600">
-                        Hal. <strong className="text-slate-900">{page}</strong> · {data.items.length} lot
+                      <span className="font-medium text-stone-600">
+                        Hal. <strong className="text-stone-900">{page}</strong> · {data.items.length} lot
                       </span>
                       <div className="flex items-center gap-2">
                         <motion.button
@@ -895,7 +893,7 @@ export function SedutApp() {
                             setPage(next);
                             runSearch({ page: next });
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40"
                         >
                           <ChevronLeft className="h-4 w-4" />
                           Sebelumnya
@@ -911,7 +909,7 @@ export function SedutApp() {
                             setPage(next);
                             runSearch({ page: next });
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40"
                         >
                           Berikutnya
                           <ChevronRight className="h-4 w-4" />
@@ -927,10 +925,10 @@ export function SedutApp() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={TWEEN_FAST}
-                    className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"
+                    className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center"
                   >
-                    <h3 className="text-sm font-bold text-slate-900">Tidak Ada Hasil</h3>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <h3 className="text-sm font-bold text-stone-900">Tidak Ada Hasil</h3>
+                    <p className="mt-1 text-xs text-stone-500">
                       Coba ubah kata kunci, kota, atau rentang harga.
                     </p>
                     <motion.button
@@ -939,7 +937,7 @@ export function SedutApp() {
                       whileTap={{ scale: 0.96 }}
                       transition={SPRING_SNAPPY}
                       onClick={handleResetFilters}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Reset Filter
@@ -979,10 +977,10 @@ export function SedutApp() {
                 exit="exit"
                 className="space-y-4"
               >
-                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+                <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-bold text-slate-900">Riwayat Pencarian</h2>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                    <h2 className="text-sm font-bold text-stone-900">Riwayat Pencarian</h2>
+                    <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-800">
                       {history.length}
                     </span>
                   </div>
@@ -1002,7 +1000,7 @@ export function SedutApp() {
                 </div>
 
                 {history.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs text-slate-500">
+                  <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-xs text-stone-500">
                     Belum ada riwayat pencarian.
                   </div>
                 ) : (
@@ -1010,7 +1008,7 @@ export function SedutApp() {
                     variants={staggerContainer}
                     initial="hidden"
                     animate="visible"
-                    className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white"
+                    className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200 bg-white"
                   >
                     {history.map((h) => (
                       <motion.button
@@ -1021,38 +1019,38 @@ export function SedutApp() {
                         whileTap={{ scale: 0.99 }}
                         transition={SPRING_SNAPPY}
                         onClick={() => handleReplayHistory(h)}
-                        className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-slate-50"
+                        className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-orange-50/40"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-sm font-semibold text-slate-900">
+                            <span className="text-sm font-semibold text-stone-900">
                               {h.query || "Semua Lot"}
                             </span>
                             {h.filters.category && (
-                              <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                              <span className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700">
                                 {h.filters.category}
                               </span>
                             )}
                             {h.filters.city && (
-                              <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                              <span className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700">
                                 {h.filters.city}
                               </span>
                             )}
                             {(h.filters.minPrice || h.filters.maxPrice) && (
-                              <span className="rounded bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-800">
+                              <span className="rounded bg-orange-50 px-2 py-0.5 text-[11px] font-medium text-orange-800">
                                 {h.filters.minPrice ? formatShortRupiah(h.filters.minPrice) : "0"}–
                                 {h.filters.maxPrice ? formatShortRupiah(h.filters.maxPrice) : "Maks"}
                               </span>
                             )}
                           </div>
-                          <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+                          <div className="mt-1 flex items-center gap-2 text-[11px] text-stone-500">
                             <Clock className="h-3 w-3" />
                             <span>{formatDateTimeId(h.createdAt)}</span>
                             <span>·</span>
                             <span>{h.resultCount} hasil</span>
                           </div>
                         </div>
-                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-teal-700">
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-orange-700">
                           Cari
                           <motion.span
                             className="inline-flex"
@@ -1070,6 +1068,17 @@ export function SedutApp() {
             )}
           </AnimatePresence>
         </main>
+
+        {/* Subtle Brand Footer with Profile Avatar */}
+        <footer className="mt-8 border-t border-stone-200/70 bg-white/60">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 text-xs text-stone-500 sm:px-6">
+            <div className="flex items-center gap-2">
+              <SedutLogo size={22} rounded="full" className="ring-1" />
+              <span className="font-semibold text-stone-700">Sedut Lelang</span>
+            </div>
+            <span>5 Sumber Live Terverifikasi</span>
+          </div>
+        </footer>
 
         {/* Detail Slide-over / Bottom Sheet */}
         <DetailDrawer
@@ -1090,7 +1099,7 @@ export function SedutApp() {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-lg"
+              className="fixed bottom-5 right-5 z-50 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white shadow-lg"
             >
               {toast}
             </motion.div>

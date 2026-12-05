@@ -36,14 +36,14 @@ export function AuctionCard({
 
   const sourceBadgeClass =
     item.source === "lelang_go_id"
-      ? "bg-teal-700 text-white"
+      ? "bg-orange-600 text-white"
       : item.source === "pln_nusantara"
         ? "bg-sky-700 text-white"
         : item.source === "koelak_lelang"
-          ? "bg-indigo-700 text-white"
+          ? "bg-amber-700 text-white"
           : item.source === "mandiri_lelang"
-            ? "bg-slate-900 text-amber-300"
-            : "bg-emerald-800 text-white";
+            ? "bg-stone-900 text-amber-300"
+            : "bg-emerald-700 text-white";
 
   return (
     <motion.article
@@ -52,12 +52,12 @@ export function AuctionCard({
       whileHover={{ y: -3 }}
       whileTap={{ scale: 0.985 }}
       transition={SPRING_SNAPPY}
-      className="group flex flex-row overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors duration-200 hover:border-teal-600/50 hover:shadow-md sm:flex-col"
+      className="group flex flex-row overflow-hidden rounded-xl border border-stone-200/90 bg-white transition-colors duration-200 hover:border-orange-300 hover:shadow-md hover:shadow-orange-950/5 sm:flex-col"
     >
       {/* Thumbnail: compact square on mobile, 16:10 on sm+ */}
       <div
         onClick={() => onSelect(item)}
-        className="relative w-28 shrink-0 cursor-pointer overflow-hidden bg-slate-100 sm:aspect-[16/10] sm:w-full"
+        className="relative w-28 shrink-0 cursor-pointer overflow-hidden bg-stone-100 sm:aspect-[16/10] sm:w-full"
       >
         {item.thumbnailUrl && !imgError ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -69,7 +69,7 @@ export function AuctionCard({
             className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-slate-300">
+          <div className="flex h-full w-full items-center justify-center text-stone-300">
             <ImageOff className="h-6 w-6 sm:h-7 sm:w-7" />
           </div>
         )}
@@ -92,7 +92,7 @@ export function AuctionCard({
             {item.matchedTags?.slice(0, 2).map((tag) => (
               <span
                 key={tag}
-                className="rounded-md bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold text-teal-800 shadow-xs"
+                className="rounded-md bg-white/95 px-1.5 py-0.5 text-[11px] font-semibold text-orange-800 shadow-xs"
               >
                 {tag}
               </span>
@@ -117,8 +117,8 @@ export function AuctionCard({
             title={isSaved ? "Hapus dari Watchlist" : "Simpan ke Watchlist"}
             className={`flex h-8 w-8 items-center justify-center rounded-lg border shadow-xs transition-colors ${
               isSaved
-                ? "border-teal-600 bg-teal-600 text-white"
-                : "border-white/70 bg-white/90 text-slate-700 hover:bg-white hover:text-teal-700"
+                ? "border-orange-600 bg-orange-600 text-white"
+                : "border-white/80 bg-white/90 text-stone-700 hover:bg-white hover:text-orange-600"
             }`}
           >
             <motion.span
@@ -146,7 +146,7 @@ export function AuctionCard({
               {item.matchedTags?.slice(0, 2).map((tag) => (
                 <span
                   key={tag}
-                  className="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800"
+                  className="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-800"
                 >
                   {tag}
                 </span>
@@ -168,8 +168,8 @@ export function AuctionCard({
               aria-label={isSaved ? "Hapus dari Watchlist" : "Simpan ke Watchlist"}
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
                 isSaved
-                  ? "bg-teal-50 text-teal-700"
-                  : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  ? "bg-orange-50 text-orange-700"
+                  : "text-stone-400 hover:bg-stone-100 hover:text-stone-700"
               }`}
             >
               <motion.span
@@ -189,7 +189,7 @@ export function AuctionCard({
 
           <h3
             onClick={() => onSelect(item)}
-            className="line-clamp-2 cursor-pointer text-[13px] font-semibold leading-snug text-slate-900 transition-colors group-hover:text-teal-700 sm:min-h-[2.6rem] sm:text-[15px]"
+            className="line-clamp-2 cursor-pointer text-[13px] font-semibold leading-snug text-stone-900 transition-colors group-hover:text-orange-700 sm:min-h-[2.6rem] sm:text-[15px]"
           >
             {item.title}
           </h3>
@@ -197,19 +197,19 @@ export function AuctionCard({
           {/* Price */}
           <div className="mt-1.5 sm:mt-3">
             <div className="flex flex-wrap items-baseline gap-1.5">
-              <span className="tabular-nums text-[15px] font-bold text-slate-900 sm:text-lg">
+              <span className="tabular-nums text-[15px] font-bold text-stone-900 sm:text-lg">
                 {item.priceLimit > 0
                   ? formatRupiah(item.priceLimit)
                   : item.priceLabel || "Cek di Situs"}
               </span>
               {item.priceBefore && item.priceBefore > item.priceLimit && (
-                <span className="tabular-nums text-[11px] text-slate-400 line-through sm:text-xs">
+                <span className="tabular-nums text-[11px] text-stone-400 line-through sm:text-xs">
                   {formatShortRupiah(item.priceBefore)}
                 </span>
               )}
             </div>
             {item.depositAmount != null && item.depositAmount > 0 && (
-              <p className="mt-0.5 tabular-nums text-[11px] text-slate-500 sm:text-xs">
+              <p className="mt-0.5 tabular-nums text-[11px] text-stone-500 sm:text-xs">
                 Jaminan {formatShortRupiah(item.depositAmount)}
               </p>
             )}
@@ -218,18 +218,18 @@ export function AuctionCard({
 
         <div className="mt-2 sm:mt-3">
           {/* Location & Deadline */}
-          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 sm:text-xs">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-stone-500 sm:text-xs">
             <span className="inline-flex min-w-0 items-center gap-1">
-              <MapPin className="h-3 w-3 shrink-0 text-slate-400 sm:h-3.5 sm:w-3.5" />
+              <MapPin className="h-3 w-3 shrink-0 text-stone-400 sm:h-3.5 sm:w-3.5" />
               <span className="truncate">{item.location}</span>
             </span>
             <span
               className={`inline-flex shrink-0 items-center gap-1 font-medium ${
                 countdown.expired
-                  ? "text-slate-400"
+                  ? "text-stone-400"
                   : countdown.urgent
-                    ? "text-amber-700"
-                    : "text-slate-600"
+                    ? "text-orange-700"
+                    : "text-stone-600"
               }`}
             >
               <Clock className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
@@ -238,14 +238,14 @@ export function AuctionCard({
           </div>
 
           {/* Actions */}
-          <div className="mt-2.5 flex items-center gap-1.5 border-t border-slate-100 pt-2 sm:mt-4 sm:gap-2 sm:pt-3">
+          <div className="mt-2.5 flex items-center gap-1.5 border-t border-stone-100 pt-2 sm:mt-4 sm:gap-2 sm:pt-3">
             <motion.button
               type="button"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.96 }}
               transition={SPRING_SNAPPY}
               onClick={() => onSelect(item)}
-              className="flex-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-slate-800 sm:px-3 sm:py-2 sm:text-xs"
+              className="flex-1 rounded-lg bg-stone-900 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-stone-800 sm:px-3 sm:py-2 sm:text-xs"
             >
               Detail
             </motion.button>
@@ -258,7 +258,7 @@ export function AuctionCard({
               variants={{ hover: { scale: 1.02 } }}
               transition={SPRING_SNAPPY}
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-1 rounded-lg border border-teal-700/30 bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 transition-colors hover:bg-teal-100 sm:px-3 sm:py-2 sm:text-xs"
+              className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-[11px] font-semibold text-orange-800 transition-colors hover:bg-orange-100 sm:px-3 sm:py-2 sm:text-xs"
               title={`Buka di ${item.sourceName}`}
             >
               Buka Asli

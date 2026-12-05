@@ -4,6 +4,8 @@ import { DEFAULT_ACTIVE_SOURCES, type AuctionSourceId } from "@/lib/types";
 
 const VALID_SOURCES = new Set<AuctionSourceId>(DEFAULT_ACTIVE_SOURCES);
 
+export const maxDuration = 30;
+
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const source = sp.get("source") as AuctionSourceId | null;

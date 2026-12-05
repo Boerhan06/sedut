@@ -61,14 +61,14 @@ function DrawerAccordion({
     <motion.div
       layout
       transition={SPRING_SNAPPY}
-      className={`overflow-hidden rounded-xl border border-slate-200 ${bgClass}`}
+      className={`overflow-hidden rounded-xl border border-stone-200 ${bgClass}`}
     >
       <motion.button
         type="button"
         layout="position"
         whileTap={{ scale: 0.99 }}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-slate-800"
+        className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-stone-800"
       >
         <span className="inline-flex items-center gap-1.5">
           {icon}
@@ -77,7 +77,7 @@ function DrawerAccordion({
         <motion.span
           animate={{ rotate: open ? 180 : 0 }}
           transition={SPRING_SNAPPY}
-          className="inline-flex text-slate-400"
+          className="inline-flex text-stone-400"
         >
           <ChevronDown className="h-4 w-4" />
         </motion.span>
@@ -89,7 +89,7 @@ function DrawerAccordion({
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0, transition: TWEEN_FAST }}
             exit={{ opacity: 0, y: -4, transition: { duration: 0.14, ease: EASE_SMOOTH } }}
-            className="border-t border-slate-200/70"
+            className="border-t border-stone-200/70"
           >
             {children}
           </motion.div>
@@ -191,7 +191,7 @@ export function DetailDrawer({
             variants={backdropVariants}
             onClick={onClose}
             aria-hidden="true"
-            className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-stone-950/45 backdrop-blur-[2px]"
           />
 
           {/* Slide-over / Bottom Sheet Panel */}
@@ -208,10 +208,10 @@ export function DetailDrawer({
             className="relative z-10 flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:h-full sm:max-h-none sm:max-w-xl sm:rounded-none"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3.5 sm:px-5 sm:py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-200 px-4 py-3.5 sm:px-5 sm:py-4">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-teal-700 px-2 py-0.5 text-[11px] font-semibold text-white">
+                  <span className="rounded bg-orange-600 px-2 py-0.5 text-[11px] font-semibold text-white">
                     {active.sourceName}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
@@ -219,12 +219,12 @@ export function DetailDrawer({
                     {active.status}
                   </span>
                   {active.code && (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+                    <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-stone-600">
                       {active.code}
                     </span>
                   )}
                 </div>
-                <h2 className="mt-1.5 text-base font-bold leading-snug text-slate-900">
+                <h2 className="mt-1.5 text-base font-bold leading-snug text-stone-900">
                   {active.title}
                 </h2>
               </div>
@@ -234,7 +234,7 @@ export function DetailDrawer({
                 whileTap={{ scale: 0.92 }}
                 transition={SPRING_SNAPPY}
                 onClick={onClose}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-stone-500 hover:bg-stone-100 hover:text-stone-900"
                 aria-label="Tutup"
               >
                 <X className="h-4 w-4" />
@@ -245,7 +245,7 @@ export function DetailDrawer({
             <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:space-y-5 sm:px-5 sm:py-5">
               {/* Gallery */}
               <div>
-                <div className="relative aspect-[16/10] max-h-56 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 sm:max-h-none">
+                <div className="relative aspect-[16/10] max-h-56 w-full overflow-hidden rounded-xl border border-stone-200 bg-stone-100 sm:max-h-none">
                   <AnimatePresence mode="wait">
                     {photos[activePhoto] ? (
                       <motion.img
@@ -256,14 +256,14 @@ export function DetailDrawer({
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 1.01 }}
                         transition={TWEEN_FAST}
-                        className="h-full w-full bg-slate-950/5 object-contain"
+                        className="h-full w-full bg-stone-950/5 object-contain"
                       />
                     ) : (
                       <motion.div
                         key="no-photo"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="flex h-full w-full items-center justify-center text-slate-300"
+                        className="flex h-full w-full items-center justify-center text-stone-300"
                       >
                         <ImageOff className="h-8 w-8" />
                       </motion.div>
@@ -281,7 +281,7 @@ export function DetailDrawer({
                         whileTap={{ scale: 0.95 }}
                         transition={SPRING_SNAPPY}
                         onClick={() => setActivePhoto(idx)}
-                        className="relative h-12 w-18 shrink-0 overflow-hidden rounded-lg border border-slate-200"
+                        className="relative h-12 w-18 shrink-0 overflow-hidden rounded-lg border border-stone-200"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -295,7 +295,7 @@ export function DetailDrawer({
                           <motion.span
                             layoutId="active-photo-ring"
                             transition={SPRING_SNAPPY}
-                            className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-inset ring-teal-600"
+                            className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-inset ring-orange-600"
                           />
                         )}
                       </motion.button>
@@ -306,29 +306,29 @@ export function DetailDrawer({
 
               {/* Core Key-Value Grid */}
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-3.5">
-                  <div className="text-[11px] font-medium text-slate-500">Nilai Limit</div>
-                  <div className="tabular-nums mt-0.5 text-base font-bold text-slate-900 sm:text-xl">
+                <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 sm:p-3.5">
+                  <div className="text-[11px] font-medium text-stone-500">Nilai Limit</div>
+                  <div className="tabular-nums mt-0.5 text-base font-bold text-stone-900 sm:text-xl">
                     {active.priceLimit > 0
                       ? formatRupiah(active.priceLimit)
                       : active.priceLabel || "Cek di Situs"}
                   </div>
                   {active.priceBefore && active.priceBefore > active.priceLimit && (
-                    <div className="tabular-nums text-[11px] text-slate-400 line-through sm:text-xs">
+                    <div className="tabular-nums text-[11px] text-stone-400 line-through sm:text-xs">
                       {formatRupiah(active.priceBefore)}
                     </div>
                   )}
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-3.5">
-                  <div className="text-[11px] font-medium text-slate-500">Uang Jaminan</div>
-                  <div className="tabular-nums mt-0.5 text-base font-bold text-teal-800 sm:text-lg">
+                <div className="rounded-xl border border-orange-200/70 bg-orange-50/60 p-3 sm:p-3.5">
+                  <div className="text-[11px] font-medium text-orange-900/70">Uang Jaminan</div>
+                  <div className="tabular-nums mt-0.5 text-base font-bold text-orange-800 sm:text-lg">
                     {active.depositAmount != null && active.depositAmount > 0
                       ? formatRupiah(active.depositAmount)
                       : "—"}
                   </div>
                   {active.depositDeadline && (
-                    <div className="mt-0.5 text-[10px] text-slate-500 sm:text-[11px]">
+                    <div className="mt-0.5 text-[10px] text-stone-600 sm:text-[11px]">
                       Batas {formatDateTimeId(active.depositDeadline)}
                     </div>
                   )}
@@ -336,22 +336,22 @@ export function DetailDrawer({
               </div>
 
               {/* Schedule & Location */}
-              <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-3.5 text-xs sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200 p-3.5 text-xs sm:grid-cols-2">
                 <div className="flex items-start gap-2">
-                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
                   <div>
-                    <div className="text-slate-500">Batas Lelang</div>
-                    <div className="mt-0.5 font-semibold text-slate-900">
+                    <div className="text-stone-500">Batas Lelang</div>
+                    <div className="mt-0.5 font-semibold text-stone-900">
                       {formatDateTimeId(active.endDate)}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
                   <div>
-                    <div className="text-slate-500">Lokasi</div>
-                    <div className="mt-0.5 font-semibold text-slate-900">{active.location}</div>
-                    <div className="text-slate-500">{active.organizer}</div>
+                    <div className="text-stone-500">Lokasi</div>
+                    <div className="mt-0.5 font-semibold text-stone-900">{active.location}</div>
+                    <div className="text-stone-500">{active.organizer}</div>
                   </div>
                 </div>
               </div>
@@ -365,9 +365,9 @@ export function DetailDrawer({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={TWEEN_FAST}
-                    className="flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 text-xs font-medium text-teal-800"
+                    className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50/70 px-3.5 py-2.5 text-xs font-medium text-orange-900"
                   >
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-600" />
                     Memuat rincian live...
                   </motion.div>
                 )}
@@ -396,27 +396,27 @@ export function DetailDrawer({
                   transition={TWEEN_FAST}
                   className="space-y-2.5"
                 >
-                  <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
-                    <FileText className="h-3.5 w-3.5 text-teal-700" />
+                  <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-stone-500">
+                    <FileText className="h-3.5 w-3.5 text-orange-600" />
                     Rincian Objek
                   </h3>
                   {detail.objects.map((obj, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs"
+                      className="rounded-xl border border-stone-200 bg-white p-3.5 text-xs"
                     >
-                      <div className="font-semibold text-slate-900">{obj.name}</div>
+                      <div className="font-semibold text-stone-900">{obj.name}</div>
                       <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
                         {obj.itemType && (
                           <div>
-                            <dt className="text-slate-500">Jenis</dt>
-                            <dd className="font-medium text-slate-900">{obj.itemType}</dd>
+                            <dt className="text-stone-500">Jenis</dt>
+                            <dd className="font-medium text-stone-900">{obj.itemType}</dd>
                           </div>
                         )}
                         {obj.ownershipProof && (
                           <div>
-                            <dt className="text-slate-500">Dokumen</dt>
-                            <dd className="font-medium text-slate-900">
+                            <dt className="text-stone-500">Dokumen</dt>
+                            <dd className="font-medium text-stone-900">
                               {obj.ownershipProof}
                               {obj.ownershipNumber ? ` · ${obj.ownershipNumber}` : ""}
                             </dd>
@@ -424,42 +424,42 @@ export function DetailDrawer({
                         )}
                         {obj.area && (
                           <div>
-                            <dt className="text-slate-500">Luas</dt>
-                            <dd className="font-medium text-slate-900">{obj.area}</dd>
+                            <dt className="text-stone-500">Luas</dt>
+                            <dd className="font-medium text-stone-900">{obj.area}</dd>
                           </div>
                         )}
                         {obj.plateNumber && (
                           <div>
-                            <dt className="text-slate-500">Nopol</dt>
-                            <dd className="font-mono font-medium text-slate-900">
+                            <dt className="text-stone-500">Nopol</dt>
+                            <dd className="font-mono font-medium text-stone-900">
                               {obj.plateNumber}
                             </dd>
                           </div>
                         )}
                         {obj.year && (
                           <div>
-                            <dt className="text-slate-500">Tahun</dt>
-                            <dd className="font-medium text-slate-900">{obj.year}</dd>
+                            <dt className="text-stone-500">Tahun</dt>
+                            <dd className="font-medium text-stone-900">{obj.year}</dd>
                           </div>
                         )}
                         {obj.color && (
                           <div>
-                            <dt className="text-slate-500">Warna</dt>
-                            <dd className="font-medium text-slate-900">{obj.color}</dd>
+                            <dt className="text-stone-500">Warna</dt>
+                            <dd className="font-medium text-stone-900">{obj.color}</dd>
                           </div>
                         )}
                         {obj.chassisNumber && (
                           <div className="col-span-2">
-                            <dt className="text-slate-500">No. Rangka</dt>
-                            <dd className="font-mono font-medium text-slate-900">
+                            <dt className="text-stone-500">No. Rangka</dt>
+                            <dd className="font-mono font-medium text-stone-900">
                               {obj.chassisNumber}
                             </dd>
                           </div>
                         )}
                         {obj.address && (
                           <div className="col-span-2">
-                            <dt className="text-slate-500">Alamat</dt>
-                            <dd className="font-medium text-slate-900">{obj.address}</dd>
+                            <dt className="text-stone-500">Alamat</dt>
+                            <dd className="font-medium text-stone-900">{obj.address}</dd>
                           </div>
                         )}
                       </dl>
@@ -474,7 +474,7 @@ export function DetailDrawer({
                   {detail.extraSpecs.map((sp, i) => (
                     <span
                       key={i}
-                      className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                      className="rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-700"
                     >
                       {sp.label}: {sp.value}
                     </span>
@@ -486,42 +486,42 @@ export function DetailDrawer({
               {detail && (detail.organizerDetail || detail.seller) && (
                 <DrawerAccordion
                   title="Penyelenggara & Penjual"
-                  icon={<Building2 className="h-3.5 w-3.5 text-teal-700" />}
+                  icon={<Building2 className="h-3.5 w-3.5 text-orange-600" />}
                 >
                   <div className="grid grid-cols-1 gap-3 p-4 text-xs sm:grid-cols-2">
                     {detail.organizerDetail && (
                       <div className="space-y-1">
-                        <div className="font-semibold text-slate-900">
+                        <div className="font-semibold text-stone-900">
                           {detail.organizerDetail.name || active.organizer}
                         </div>
                         {detail.organizerDetail.bank && (
-                          <div className="text-slate-600">{detail.organizerDetail.bank}</div>
+                          <div className="text-stone-600">{detail.organizerDetail.bank}</div>
                         )}
                         {detail.organizerDetail.phone && (
-                          <div className="flex items-center gap-1 text-slate-600">
+                          <div className="flex items-center gap-1 text-stone-600">
                             <Phone className="h-3 w-3" />
                             {detail.organizerDetail.phone}
                           </div>
                         )}
                         {detail.organizerDetail.address && (
-                          <div className="text-slate-500">{detail.organizerDetail.address}</div>
+                          <div className="text-stone-500">{detail.organizerDetail.address}</div>
                         )}
                       </div>
                     )}
 
                     {detail.seller && (
                       <div className="space-y-1">
-                        <div className="font-semibold text-slate-900">
+                        <div className="font-semibold text-stone-900">
                           {detail.seller.organization || detail.seller.name || "Penjual"}
                         </div>
                         {detail.seller.phone && (
-                          <div className="flex items-center gap-1 text-slate-600">
+                          <div className="flex items-center gap-1 text-stone-600">
                             <Phone className="h-3 w-3" />
                             {detail.seller.phone}
                           </div>
                         )}
                         {detail.seller.address && (
-                          <div className="text-slate-500">
+                          <div className="text-stone-500">
                             {[detail.seller.address, detail.seller.city]
                               .filter(Boolean)
                               .join(", ")}
@@ -536,7 +536,7 @@ export function DetailDrawer({
               <DrawerAccordion
                 title="Catatan Pribadi"
                 defaultOpen={Boolean(savedNotes)}
-                bgClass="bg-slate-50"
+                bgClass="bg-stone-50"
               >
                 <div className="p-3.5">
                   <textarea
@@ -544,7 +544,7 @@ export function DetailDrawer({
                     onChange={(e) => setNotes(e.target.value)}
                     rows={2}
                     placeholder="Target bid atau catatan survei..."
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none"
                   />
                   {isSaved && onUpdateNotes && (
                     <div className="mt-2 flex justify-end">
@@ -554,7 +554,7 @@ export function DetailDrawer({
                         whileTap={{ scale: 0.96 }}
                         transition={SPRING_SNAPPY}
                         onClick={() => onUpdateNotes(item.uid, notes)}
-                        className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                        className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800"
                       >
                         Simpan
                       </motion.button>
@@ -564,14 +564,14 @@ export function DetailDrawer({
               </DrawerAccordion>
 
               <DrawerAccordion title="Tautan Asli">
-                <div className="break-all px-4 py-2.5 font-mono text-[11px] text-teal-800">
+                <div className="break-all px-4 py-2.5 font-mono text-[11px] text-orange-800">
                   {active.sourceUrl}
                 </div>
               </DrawerAccordion>
             </div>
 
             {/* Sticky Footer */}
-            <div className="flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-5 sm:py-3.5">
+            <div className="flex items-center gap-2 border-t border-stone-200 bg-white px-4 py-3 sm:px-5 sm:py-3.5">
               <motion.button
                 type="button"
                 whileHover={{ scale: 1.02 }}
@@ -580,8 +580,8 @@ export function DetailDrawer({
                 onClick={() => onToggleSave(active, notes)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                   isSaved
-                    ? "border-teal-600 bg-teal-50 text-teal-800 hover:bg-teal-100"
-                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100"
+                    : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
                 }`}
               >
                 <motion.span
@@ -605,7 +605,7 @@ export function DetailDrawer({
                 whileTap={{ scale: 0.96 }}
                 transition={SPRING_SNAPPY}
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {copied ? (
@@ -644,7 +644,7 @@ export function DetailDrawer({
                 whileTap={{ scale: 0.96 }}
                 variants={{ hover: { scale: 1.02 } }}
                 transition={SPRING_SNAPPY}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-teal-800"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-orange-700"
               >
                 Buka Asli
                 <motion.span

@@ -27,6 +27,8 @@ const VALID_SORTS = new Set<SortOption>([
   "ending_soon",
 ]);
 
+export const maxDuration = 30;
+
 export async function GET(request: NextRequest) {
   try {
     const sp = request.nextUrl.searchParams;
