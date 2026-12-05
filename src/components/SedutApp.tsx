@@ -26,6 +26,7 @@ import { DetailDrawer } from "./DetailDrawer";
 import { SedutLogo } from "./SedutLogo";
 import { WatchlistView } from "./WatchlistView";
 import { formatDateTimeId, formatShortRupiah } from "@/lib/format";
+import { searchLelangGoIdClient } from "@/lib/client-lelang";
 import {
   EASE_SMOOTH,
   itemReveal,
@@ -35,7 +36,7 @@ import {
   toastVariants,
   TWEEN_FAST,
 } from "@/lib/motion";
-import { RADAR_PRESETS } from "@/lib/radar-presets";
+import { detectCableTags, RADAR_PRESETS } from "@/lib/radar-presets";
 import {
   AUCTION_SOURCES,
   DEFAULT_ACTIVE_SOURCES,
@@ -170,7 +171,81 @@ export function SedutApp() {
         if (!res.ok) {
           throw new Error(json.error || "Gagal mengambil data lelang");
         }
-        setData(json as SearchResponse);
+        let merged = json as SearchResponse;
+
+        // If Vercel cloud IP is geo-throttled by DJKN lelang.go.id, seamlessly fetch directly from user's browser (CORS-enabled official API)
+        const lelangStatus = merged.sources.find((s) => s.source === "lelang_go_id");
+        if (
+          nextSources.includes("lelang_go_id") &&
+          lelangStatus &&
+          (lelangStatus.status === "timeout" || lelangStatus.status === "error")
+        ) {
+          try {
+            const clientRes = await searchLelangGoIdClient({
+              q: nextQ,
+              preset: nextPreset,
+              city: nextCity,
+              minPrice: nextMin,
+              maxPrice: nextMax,
+              page: nextPage,
+            });
+            const existingIds = new Set(merged.items.map((i) => i.uid));
+            const combined = [
+              ...clientRes.items.filter((i) => !existingIds.has(i.uid)),
+              ...merged.items,
+            ];
+            const sortedCombined =
+              nextSort === "price_asc"
+                ? combined.sort(
+                    (a, b) =>
+                      (a.priceLimit || Number.MAX_SAFE_INTEGER) -
+                      (b.priceLimit || Number.MAX_SAFE_INTEGER)
+                  )
+                : nextSort === "price_desc"
+                  ? combined.sort((a, b) => b.priceLimit - a.priceLimit)
+                  : nextSort === "ending_soon"
+                    ? combined.sort(
+                        (a, b) =>
+                          (a.endDate
+                            ? new Date(a.endDate).getTime()
+                            : Number.MAX_SAFE_INTEGER) -
+                          (b.endDate
+                            ? new Date(b.endDate).getTime()
+                            : Number.MAX_SAFE_INTEGER)
+                      )
+                    : combined.sort((a, b) => {
+                        const sa =
+                          detectCableTags(a).score +
+                          (a.source === "lelang_go_id" ? 15 : 0);
+                        const sb =
+                          detectCableTags(b).score +
+                          (b.source === "lelang_go_id" ? 15 : 0);
+                        return sb - sa;
+                      });
+
+            merged = {
+              ...merged,
+              items: sortedCombined,
+              totalItems: merged.totalItems + clientRes.totalAvailable,
+              sources: merged.sources.map((s) =>
+                s.source === "lelang_go_id"
+                  ? {
+                      ...s,
+                      status: "live",
+                      itemCount: clientRes.items.length,
+                      totalAvailable: clientRes.totalAvailable,
+                      durationMs: clientRes.durationMs,
+                      errorMessage: undefined,
+                    }
+                  : s
+              ),
+            };
+          } catch {
+            // Keep transparent server timeout status if browser fetch also fails
+          }
+        }
+
+        setData(merged);
         fetchHistory();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Koneksi bermasalah");

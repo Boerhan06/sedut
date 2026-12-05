@@ -162,9 +162,11 @@ async function runAdapterWithPreset(
       )
     );
 
+    let batchSuccess = 0;
     for (const res of settled) {
       if (res.status === "fulfilled") {
         successCount++;
+        batchSuccess++;
         totalAvailableSum += res.value.totalAvailable;
         for (const item of res.value.items) {
           if (!deduped.has(item.uid)) {
@@ -174,6 +176,11 @@ async function runAdapterWithPreset(
       } else if (!firstError) {
         firstError = res.reason;
       }
+    }
+
+    // Fail fast if first batch completely failed on serverless (avoid burning 25s+ on geo-blocked IPs)
+    if (i === 0 && batchSuccess === 0 && process.env.VERCEL) {
+      break;
     }
   }
 

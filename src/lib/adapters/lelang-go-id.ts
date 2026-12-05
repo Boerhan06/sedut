@@ -216,20 +216,24 @@ export class LelangGoIdAdapter implements AuctionAdapter {
     }
 
     const url = `${API_BASE}/v1/landing-page/katalog-lot-lelang?${params.toString()}`;
+    const isVercel = Boolean(process.env.VERCEL);
+    const timeoutMs = isVercel ? 5_500 : 18_000;
+    const maxAttempts = isVercel ? 1 : 2;
+
     let res: Response | null = null;
     let lastErr: unknown = null;
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
         res = await fetch(url, {
           headers: HEADERS,
-          signal: AbortSignal.timeout(18_000),
+          signal: AbortSignal.timeout(timeoutMs),
           cache: "no-store",
         });
         if (res.ok || res.status < 500) break;
       } catch (err) {
         lastErr = err;
-        if (attempt === 0) {
+        if (attempt + 1 < maxAttempts) {
           await new Promise((r) => setTimeout(r, 400));
         }
       }

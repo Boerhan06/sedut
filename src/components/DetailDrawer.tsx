@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
+import { getLelangGoIdDetailClient } from "@/lib/client-lelang";
 import {
   backdropVariants,
   EASE_SMOOTH,
@@ -139,6 +140,13 @@ export function DetailDrawer({
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Gagal memuat detail");
         return json.detail as AuctionDetail;
+      })
+      .catch(async (err) => {
+        if (item.source === "lelang_go_id") {
+          const direct = await getLelangGoIdDetailClient(item.externalId);
+          if (direct) return direct;
+        }
+        throw err;
       })
       .then((d) => {
         if (!cancelled) setDetail(d);
