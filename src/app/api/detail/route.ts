@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuctionDetail } from "@/lib/adapters";
-import type { AuctionSourceId } from "@/lib/types";
+import { DEFAULT_ACTIVE_SOURCES, type AuctionSourceId } from "@/lib/types";
 
-const VALID_SOURCES = new Set<AuctionSourceId>([
-  "lelang_go_id",
-  "mandiri_lelang",
-  "bri_lelang",
-]);
+const VALID_SOURCES = new Set<AuctionSourceId>(DEFAULT_ACTIVE_SOURCES);
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;

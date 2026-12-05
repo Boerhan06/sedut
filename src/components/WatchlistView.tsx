@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,8 +13,14 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import { formatDateTimeId, formatRupiah } from "@/lib/format";
-import type { AuctionItem, WatchlistEntry } from "@/lib/types";
+import { formatDateTimeId, formatRupiah, formatShortRupiah } from "@/lib/format";
+import {
+  EASE_SMOOTH,
+  itemReveal,
+  SPRING_SNAPPY,
+  staggerContainer,
+} from "@/lib/motion";
+import { AUCTION_SOURCES, type AuctionItem, type WatchlistEntry } from "@/lib/types";
 
 interface WatchlistViewProps {
   items: WatchlistEntry[];
@@ -40,232 +47,283 @@ export function WatchlistView({
 
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-        <h3 className="text-base font-bold text-slate-900">Watchlist masih kosong</h3>
-        <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500">
-          Klik ikon bookmark pada barang lelang di katalog untuk memantau harga limit,
-          menambahkan catatan survei, dan mengecek status live sewaktu-waktu.
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: EASE_SMOOTH }}
+        className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"
+      >
+        <h3 className="text-sm font-bold text-slate-900">Watchlist Kosong</h3>
+        <p className="mt-1 text-xs text-slate-500">
+          Simpan lot dari katalog untuk memantau harga dan status.
         </p>
-      </div>
+      </motion.div>
     );
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
-        <div>
-          <h2 className="text-sm font-bold text-slate-900">
-            Barang Incaran ({items.length})
-          </h2>
-          <p className="text-xs text-slate-500">
-            Tersimpan lokal di SQLite — cek ulang kapan saja untuk memantau perubahan harga atau status tayang.
-          </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-bold text-slate-900">Watchlist</h2>
+          <motion.span
+            key={items.length}
+            initial={{ scale: 0.8 }}
+            animate={{ scale: 1 }}
+            transition={SPRING_SNAPPY}
+            className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700"
+          >
+            {items.length}
+          </motion.span>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.96 }}
+            transition={SPRING_SNAPPY}
             onClick={onExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Download className="h-3.5 w-3.5" />
-            Export CSV
-          </button>
-          <button
+            Unduh CSV
+          </motion.button>
+          <motion.button
             type="button"
             disabled={recheckingAll}
+            whileHover="hover"
+            whileTap={{ scale: 0.96 }}
+            variants={{ hover: { scale: 1.02 } }}
+            transition={SPRING_SNAPPY}
             onClick={() => onRecheck()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
           >
             {recheckingAll ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <RefreshCw className="h-3.5 w-3.5" />
+              <motion.span
+                className="inline-flex"
+                variants={{ hover: { rotate: 180 } }}
+                transition={{ duration: 0.35, ease: EASE_SMOOTH }}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </motion.span>
             )}
-            Cek Ulang Semua (Live)
-          </button>
+            Cek Semua
+          </motion.button>
         </div>
       </div>
 
-      <div className="space-y-3">
-        {items.map((w) => {
-          const priceDiff = w.priceLimit - w.initialPriceLimit;
-          const noteValue = draftNotes[w.uid] ?? w.notes;
-          const isBusy = recheckingAll || recheckingUid === w.uid;
+      <motion.div
+        layout
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+        className="space-y-3"
+      >
+        <AnimatePresence mode="popLayout">
+          {items.map((w) => {
+            const priceDiff = w.priceLimit - w.initialPriceLimit;
+            const noteValue = draftNotes[w.uid] ?? w.notes;
+            const isBusy = recheckingAll || recheckingUid === w.uid;
+            const sourceShort = AUCTION_SOURCES[w.source]?.shortName ?? w.source;
 
-          return (
-            <div
-              key={w.uid}
-              className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
-            >
-              <div className="flex flex-col gap-4 sm:flex-row">
-                {/* Thumb */}
-                {w.thumbnailUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={w.thumbnailUrl}
-                    alt={w.title}
-                    className="h-28 w-full shrink-0 rounded-lg border border-slate-200 object-cover sm:w-40"
-                  />
-                )}
+            const statusLabel =
+              w.lastCheckStatus === "price_changed"
+                ? "Harga Berubah"
+                : w.lastCheckStatus === "ended_or_missing"
+                  ? "Tidak Tayang"
+                  : w.lastCheckStatus === "error"
+                    ? "Gagal Cek"
+                    : w.status;
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">
-                      {w.source === "lelang_go_id"
-                        ? "lelang.go.id"
-                        : w.source === "mandiri_lelang"
-                          ? "Bank Mandiri"
-                          : "Info Lelang BRI"}
-                    </span>
-                    <span className="font-medium text-slate-600">{w.location}</span>
-                    <span className="text-slate-300">•</span>
-                    <span className="text-slate-500">{w.organizer}</span>
-                  </div>
+            return (
+              <motion.div
+                key={w.uid}
+                layout
+                variants={itemReveal}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                whileHover={{ y: -2 }}
+                transition={SPRING_SNAPPY}
+                className="rounded-xl border border-slate-200 bg-white p-3 transition-colors hover:border-teal-600/40 hover:shadow-xs sm:p-4"
+              >
+                <div className="flex flex-row gap-3 sm:gap-4">
+                  {w.thumbnailUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={w.thumbnailUrl}
+                      alt={w.title}
+                      className="h-20 w-20 shrink-0 rounded-lg border border-slate-200 object-cover sm:h-24 sm:w-36"
+                    />
+                  )}
 
-                  <h3
-                    onClick={() =>
-                      onInspect({
-                        uid: w.uid,
-                        source: w.source,
-                        sourceName:
-                          w.source === "lelang_go_id"
-                            ? "lelang.go.id"
-                            : w.source === "mandiri_lelang"
-                              ? "Bank Mandiri"
-                              : "Info Lelang BRI",
-                        externalId: w.externalId,
-                        title: w.title,
-                        category: w.category,
-                        priceLimit: w.priceLimit,
-                        depositAmount: w.depositAmount,
-                        location: w.location,
-                        organizer: w.organizer,
-                        endDate: w.endDate,
-                        status: w.status,
-                        thumbnailUrl: w.thumbnailUrl,
-                        imageUrls: w.thumbnailUrl ? [w.thumbnailUrl] : [],
-                        sourceUrl: w.sourceUrl,
-                        fetchedAt: w.lastCheckedAt,
-                      })
-                    }
-                    className="mt-1 cursor-pointer text-base font-bold text-slate-900 hover:text-teal-700"
-                  >
-                    {w.title}
-                  </h3>
-
-                  <div className="mt-2 flex flex-wrap items-baseline gap-3">
-                    <span className="tabular-nums text-lg font-bold text-slate-900">
-                      {formatRupiah(w.priceLimit)}
-                    </span>
-                    {priceDiff !== 0 && (
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">
+                        {sourceShort}
+                      </span>
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                          priceDiff < 0
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-rose-50 text-rose-700"
+                        title={w.lastCheckMessage || undefined}
+                        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold ${
+                          w.lastCheckStatus === "price_changed"
+                            ? "bg-amber-50 text-amber-800"
+                            : w.lastCheckStatus === "ended_or_missing" ||
+                                w.lastCheckStatus === "error"
+                              ? "bg-rose-50 text-rose-700"
+                              : "bg-emerald-50 text-emerald-700"
                         }`}
                       >
-                        {priceDiff < 0 ? (
-                          <TrendingDown className="h-3.5 w-3.5" />
+                        {w.lastCheckStatus === "ok" ? (
+                          <CheckCircle2 className="h-3 w-3" />
                         ) : (
-                          <TrendingUp className="h-3.5 w-3.5" />
+                          <AlertTriangle className="h-3 w-3" />
                         )}
-                        {priceDiff < 0 ? "Turun" : "Naik"}{" "}
-                        {formatRupiah(Math.abs(priceDiff))}
+                        {statusLabel}
                       </span>
-                    )}
-                    {w.endDate && (
-                      <span className="text-xs text-slate-500">
-                        Batas: {formatDateTimeId(w.endDate)}
-                      </span>
-                    )}
-                  </div>
+                      <span className="truncate text-slate-500">{w.location}</span>
+                    </div>
 
-                  {/* Last Check Banner */}
-                  <div
-                    className={`mt-2.5 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs ${
-                      w.lastCheckStatus === "price_changed"
-                        ? "bg-amber-50 text-amber-900"
-                        : w.lastCheckStatus === "ended_or_missing" ||
-                            w.lastCheckStatus === "error"
-                          ? "bg-rose-50 text-rose-800"
-                          : "bg-slate-50 text-slate-600"
-                    }`}
-                  >
-                    {w.lastCheckStatus === "ok" ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    ) : (
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                    )}
-                    <span className="flex-1">
-                      {w.lastCheckMessage || `Status: ${w.status}`}
-                    </span>
-                    <span className="text-[11px] opacity-75">
-                      Dicek: {formatDateTimeId(w.lastCheckedAt)}
-                    </span>
-                  </div>
-
-                  {/* Inline Note Editor */}
-                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                    <input
-                      type="text"
-                      value={noteValue}
-                      onChange={(e) =>
-                        setDraftNotes((prev) => ({ ...prev, [w.uid]: e.target.value }))
+                    <h3
+                      onClick={() =>
+                        onInspect({
+                          uid: w.uid,
+                          source: w.source,
+                          sourceName: sourceShort,
+                          externalId: w.externalId,
+                          title: w.title,
+                          category: w.category,
+                          priceLimit: w.priceLimit,
+                          depositAmount: w.depositAmount,
+                          location: w.location,
+                          organizer: w.organizer,
+                          endDate: w.endDate,
+                          status: w.status,
+                          thumbnailUrl: w.thumbnailUrl,
+                          imageUrls: w.thumbnailUrl ? [w.thumbnailUrl] : [],
+                          sourceUrl: w.sourceUrl,
+                          fetchedAt: w.lastCheckedAt,
+                        })
                       }
-                      placeholder="Tambahkan catatan pribadi (target bid, hasil survei...)"
-                      className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
-                    />
-                    {draftNotes[w.uid] !== undefined && draftNotes[w.uid] !== w.notes && (
-                      <button
-                        type="button"
-                        onClick={() => onUpdateNotes(w.uid, draftNotes[w.uid])}
-                        className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
-                      >
-                        Simpan Catatan
-                      </button>
-                    )}
-                  </div>
+                      className="cursor-pointer text-[14px] font-bold text-slate-900 transition-colors hover:text-teal-700 sm:text-[15px]"
+                    >
+                      {w.title}
+                    </h3>
 
-                  {/* Row Actions */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => onRecheck(w.uid)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      {isBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <RefreshCw className="h-3.5 w-3.5" />
+                    <div className="flex flex-wrap items-baseline gap-3">
+                      <span className="tabular-nums text-base font-bold text-slate-900">
+                        {w.priceLimit > 0 ? formatRupiah(w.priceLimit) : "Cek di Situs"}
+                      </span>
+                      {priceDiff !== 0 && (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                            priceDiff < 0
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-rose-50 text-rose-700"
+                          }`}
+                        >
+                          {priceDiff < 0 ? (
+                            <TrendingDown className="h-3 w-3" />
+                          ) : (
+                            <TrendingUp className="h-3 w-3" />
+                          )}
+                          {formatShortRupiah(Math.abs(priceDiff))}
+                        </span>
                       )}
-                      Cek Ulang
-                    </button>
-                    <a
-                      href={w.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
-                    >
-                      Buka Link Asli
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => onRemove(w.uid)}
-                      className="ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Hapus
-                    </button>
+                      {w.endDate && (
+                        <span className="text-xs text-slate-500">
+                          Batas {formatDateTimeId(w.endDate)}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Inline Note */}
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={noteValue}
+                        onChange={(e) =>
+                          setDraftNotes((prev) => ({ ...prev, [w.uid]: e.target.value }))
+                        }
+                        placeholder="Tambah catatan..."
+                        className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
+                      />
+                      <AnimatePresence>
+                        {draftNotes[w.uid] !== undefined && draftNotes[w.uid] !== w.notes && (
+                          <motion.button
+                            type="button"
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.9 }}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.96 }}
+                            transition={SPRING_SNAPPY}
+                            onClick={() => onUpdateNotes(w.uid, draftNotes[w.uid])}
+                            className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                          >
+                            Simpan
+                          </motion.button>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <motion.button
+                        type="button"
+                        disabled={isBusy}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        transition={SPRING_SNAPPY}
+                        onClick={() => onRecheck(w.uid)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        {isBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        )}
+                        Cek Ulang
+                      </motion.button>
+                      <motion.a
+                        href={w.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        whileHover="hover"
+                        whileTap={{ scale: 0.96 }}
+                        variants={{ hover: { scale: 1.02 } }}
+                        transition={SPRING_SNAPPY}
+                        className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                      >
+                        Buka Asli
+                        <motion.span
+                          className="inline-flex"
+                          variants={{ hover: { x: 2, y: -1 } }}
+                          transition={SPRING_SNAPPY}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </motion.span>
+                      </motion.a>
+                      <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.03 }}
+                        whileTap={{ scale: 0.94 }}
+                        transition={SPRING_SNAPPY}
+                        onClick={() => onRemove(w.uid)}
+                        className="ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Hapus
+                      </motion.button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </motion.div>
     </div>
   );
 }

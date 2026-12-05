@@ -1,4 +1,25 @@
-export type AuctionSourceId = "lelang_go_id" | "mandiri_lelang" | "bri_lelang";
+export type AuctionSourceId =
+  | "lelang_go_id"
+  | "pln_nusantara"
+  | "koelak_lelang"
+  | "mandiri_lelang"
+  | "harmoni_lelang";
+
+export const DEFAULT_ACTIVE_SOURCES: AuctionSourceId[] = [
+  "lelang_go_id",
+  "pln_nusantara",
+  "koelak_lelang",
+  "mandiri_lelang",
+  "harmoni_lelang",
+];
+
+export type RadarPresetId =
+  | "all_cable_pln"
+  | "kabel_listrik"
+  | "pln_genset"
+  | "tembaga_scrap"
+  | "pabrik_mesin"
+  | "semua_lelang";
 
 export interface AuctionSourceMeta {
   id: AuctionSourceId;
@@ -15,22 +36,36 @@ export const AUCTION_SOURCES: Record<AuctionSourceId, AuctionSourceMeta> = {
     name: "Lelang Indonesia (DJKN Kemenkeu)",
     shortName: "lelang.go.id",
     baseUrl: "https://lelang.go.id",
-    description: "Portal resmi lelang negara DJKN Kementerian Keuangan RI",
+    description: "Portal resmi lelang negara DJKN, PLN UID, Bea Cukai BTD & scrap BMN",
     isPrimary: true,
+  },
+  pln_nusantara: {
+    id: "pln_nusantara",
+    name: "PT PLN Nusantara Power (SMART SCM)",
+    shortName: "PLN Nusantara",
+    baseUrl: "https://smartscm.plnnusantarapower.co.id",
+    description: "Portal pengumuman pengadaan & material pembangkit PT PLN Nusantara Power",
+  },
+  koelak_lelang: {
+    id: "koelak_lelang",
+    name: "Koelak Balai Lelang",
+    shortName: "Koelak",
+    baseUrl: "https://koelak.co.id",
+    description: "Lelang scrap industri, genset, elektronik & aset BUMN",
   },
   mandiri_lelang: {
     id: "mandiri_lelang",
     name: "Lelang Bank Mandiri",
     shortName: "Bank Mandiri",
     baseUrl: "https://lelang.bankmandiri.co.id",
-    description: "Portal resmi lelang agunan & properti Bank Mandiri",
+    description: "Portal resmi lelang pabrik, gudang industri & agunan Bank Mandiri",
   },
-  bri_lelang: {
-    id: "bri_lelang",
-    name: "Info Lelang BRI",
-    shortName: "Info Lelang BRI",
-    baseUrl: "https://infolelang.bri.co.id",
-    description: "Portal resmi aset lelang & agunan Bank BRI",
+  harmoni_lelang: {
+    id: "harmoni_lelang",
+    name: "Balai Lelang Harmoni",
+    shortName: "Harmoni",
+    baseUrl: "https://balailelang.co.id",
+    description: "Balai lelang swasta properti, gudang & aset komersial industri",
   },
 };
 
@@ -44,6 +79,7 @@ export interface AuctionItem {
   title: string;
   category?: string | null;
   priceLimit: number;
+  priceLabel?: string | null;
   priceBefore?: number | null;
   discountPercent?: number | null;
   depositAmount?: number | null;
@@ -61,6 +97,7 @@ export interface AuctionItem {
   /** Verified direct URL to the live auction lot on the source portal */
   sourceUrl: string;
   highlights?: string[];
+  matchedTags?: string[];
   fetchedAt: string;
 }
 
@@ -112,6 +149,7 @@ export type SortOption =
 
 export interface SearchFilters {
   q?: string;
+  preset?: RadarPresetId;
   sources: AuctionSourceId[];
   category?: string;
   city?: string;

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -14,10 +14,19 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#ea580c",
+};
+
 export const metadata: Metadata = {
-  title: "Sedut Lelang — Pencarian Lelang Resmi lelang.go.id & Bank",
+  title: "Sedut Lelang — Radar Lelang Kabel, PLN & Industri",
   description:
-    "Agregasi pencarian barang lelang real-time dari lelang.go.id (DJKN Kemenkeu), Lelang Bank Mandiri, dan Info Lelang BRI dengan tautan asli terverifikasi.",
+    "Agregasi real-time lot lelang kabel, kelistrikan, PLN, scrap, dan pabrik dari lelang.go.id, PLN Nusantara Power, Koelak, Bank Mandiri, dan Balai Lelang Harmoni.",
+  icons: {
+    icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
+    shortcut: ["/logo.svg"],
+    apple: ["/logo.svg"],
+  },
 };
 
 export default function RootLayout({
@@ -27,7 +36,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" className={`${sans.variable} ${mono.variable}`}>
-      <body className="min-h-screen font-sans antialiased selection:bg-teal-100 selection:text-teal-900">
+      <body className="min-h-screen font-sans antialiased selection:bg-orange-100 selection:text-orange-950">
         {children}
       </body>
     </html>

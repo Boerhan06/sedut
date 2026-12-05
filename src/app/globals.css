@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f8fafc;
+  --bg: #faf7f5;
   --surface: #ffffff;
-  --ink: #0f172a;
-  --muted: #475569;
-  --border: #e2e8f0;
-  --accent: #0f766e;
-  --accent-hover: #115e59;
+  --ink: #1c1917;
+  --muted: #57534e;
+  --border: #eae4de;
+  --accent: #ea580c;
+  --accent-hover: #c2410c;
 }
 
 body {
@@ -18,4 +18,12 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

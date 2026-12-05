@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import {
   AlertTriangle,
+  ArrowRight,
   Bookmark,
   CheckCircle2,
   ChevronLeft,
@@ -25,31 +27,28 @@ import { DetailDrawer } from "./DetailDrawer";
 import { WatchlistView } from "./WatchlistView";
 import { formatDateTimeId, formatShortRupiah } from "@/lib/format";
 import {
+  EASE_SMOOTH,
+  itemReveal,
+  SPRING_SNAPPY,
+  staggerContainer,
+  tabContentVariants,
+  toastVariants,
+  TWEEN_FAST,
+} from "@/lib/motion";
+import { RADAR_PRESETS } from "@/lib/radar-presets";
+import {
   AUCTION_SOURCES,
+  DEFAULT_ACTIVE_SOURCES,
   type AuctionItem,
   type AuctionSourceId,
+  type RadarPresetId,
   type SearchHistoryEntry,
   type SearchResponse,
   type SortOption,
   type WatchlistEntry,
 } from "@/lib/types";
 
-const CATEGORIES = [
-  "Semua",
-  "Rumah",
-  "Tanah",
-  "Ruko",
-  "Mobil",
-  "Motor",
-  "Apartemen",
-  "Pabrik & Gudang",
-];
-
-const SOURCE_ORDER: AuctionSourceId[] = [
-  "lelang_go_id",
-  "mandiri_lelang",
-  "bri_lelang",
-];
+const SOURCE_ORDER: AuctionSourceId[] = DEFAULT_ACTIVE_SOURCES;
 
 type ActiveTab = "catalog" | "watchlist" | "history";
 
@@ -58,17 +57,14 @@ export function SedutApp() {
 
   // Search & filter states
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Semua");
+  const [preset, setPreset] = useState<RadarPresetId>("all_cable_pln");
   const [city, setCity] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState<SortOption>("relevance");
-  const [sources, setSources] = useState<AuctionSourceId[]>([
-    "lelang_go_id",
-    "mandiri_lelang",
-  ]);
+  const [sources, setSources] = useState<AuctionSourceId[]>(DEFAULT_ACTIVE_SOURCES);
   const [page, setPage] = useState(1);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
   // Results
   const [data, setData] = useState<SearchResponse | null>(null);
@@ -89,13 +85,24 @@ export function SedutApp() {
     setToast(msg);
     setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
-    }, 3000);
+    }, 2800);
   }, []);
 
   const savedUidSet = useMemo(
     () => new Set(watchlist.map((w) => w.uid)),
     [watchlist]
   );
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (city.trim()) count++;
+    if (minPrice.trim()) count++;
+    if (maxPrice.trim()) count++;
+    if (sources.length !== DEFAULT_ACTIVE_SOURCES.length) {
+      count++;
+    }
+    return count;
+  }, [city, minPrice, maxPrice, sources]);
 
   const fetchWatchlist = useCallback(async () => {
     try {
@@ -124,7 +131,7 @@ export function SedutApp() {
   const runSearch = useCallback(
     async (opts?: {
       q?: string;
-      category?: string;
+      preset?: RadarPresetId;
       city?: string;
       minPrice?: string;
       maxPrice?: string;
@@ -134,7 +141,7 @@ export function SedutApp() {
       refresh?: boolean;
     }) => {
       const nextQ = opts?.q ?? query;
-      const nextCat = opts?.category ?? category;
+      const nextPreset = opts?.preset ?? preset;
       const nextCity = opts?.city ?? city;
       const nextMin = opts?.minPrice ?? minPrice;
       const nextMax = opts?.maxPrice ?? maxPrice;
@@ -148,7 +155,7 @@ export function SedutApp() {
       try {
         const params = new URLSearchParams();
         if (nextQ.trim()) params.set("q", nextQ.trim());
-        if (nextCat && nextCat !== "Semua") params.set("category", nextCat);
+        params.set("preset", nextPreset);
         if (nextCity.trim()) params.set("city", nextCity.trim());
         if (nextMin.trim()) params.set("minPrice", nextMin.replace(/\D/g, ""));
         if (nextMax.trim()) params.set("maxPrice", nextMax.replace(/\D/g, ""));
@@ -166,15 +173,14 @@ export function SedutApp() {
         setData(json as SearchResponse);
         fetchHistory();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Terjadi kesalahan jaringan");
+        setError(err instanceof Error ? err.message : "Koneksi bermasalah");
       } finally {
         setLoading(false);
       }
     },
-    [query, category, city, minPrice, maxPrice, sort, sources, page, fetchHistory]
+    [query, preset, city, minPrice, maxPrice, sort, sources, page, fetchHistory]
   );
 
-  // Initial load
   useEffect(() => {
     runSearch({ page: 1 });
     fetchWatchlist();
@@ -193,7 +199,7 @@ export function SedutApp() {
     setSources((prev) => {
       const exists = prev.includes(src);
       if (exists && prev.length === 1) {
-        showToast("Minimal 1 sumber lelang harus aktif.");
+        showToast("Minimal 1 sumber aktif");
         return prev;
       }
       const next = exists ? prev.filter((s) => s !== src) : [...prev, src];
@@ -203,10 +209,11 @@ export function SedutApp() {
     });
   };
 
-  const handleCategoryClick = (cat: string) => {
-    setCategory(cat);
+  const handlePresetClick = (nextPreset: RadarPresetId) => {
+    setPreset(nextPreset);
+    setQuery("");
     setPage(1);
-    runSearch({ category: cat, page: 1 });
+    runSearch({ q: "", preset: nextPreset, page: 1 });
   };
 
   const handleSortChange = (nextSort: SortOption) => {
@@ -217,22 +224,21 @@ export function SedutApp() {
 
   const handleResetFilters = () => {
     setQuery("");
-    setCategory("Semua");
+    setPreset("all_cable_pln");
     setCity("");
     setMinPrice("");
     setMaxPrice("");
     setSort("relevance");
-    const defaultSources: AuctionSourceId[] = ["lelang_go_id", "mandiri_lelang"];
-    setSources(defaultSources);
+    setSources(DEFAULT_ACTIVE_SOURCES);
     setPage(1);
     runSearch({
       q: "",
-      category: "Semua",
+      preset: "all_cable_pln",
       city: "",
       minPrice: "",
       maxPrice: "",
       sort: "relevance",
-      sources: defaultSources,
+      sources: DEFAULT_ACTIVE_SOURCES,
       page: 1,
     });
   };
@@ -259,7 +265,7 @@ export function SedutApp() {
           json.item,
           ...prev.filter((w) => w.uid !== json.item.uid),
         ]);
-        showToast("Disimpan ke Watchlist");
+        showToast("Tersimpan di Watchlist");
       }
     }
   };
@@ -274,7 +280,7 @@ export function SedutApp() {
       setWatchlist((prev) =>
         prev.map((w) => (w.uid === uid ? { ...w, notes } : w))
       );
-      showToast("Catatan berhasil disimpan");
+      showToast("Catatan tersimpan");
     }
   };
 
@@ -284,7 +290,7 @@ export function SedutApp() {
     });
     if (res.ok) {
       setWatchlist((prev) => prev.filter((w) => w.uid !== uid));
-      showToast("Item dihapus dari Watchlist");
+      showToast("Dihapus dari Watchlist");
     }
   };
 
@@ -303,7 +309,7 @@ export function SedutApp() {
           checkedCount: number;
         };
         setWatchlist(json.items ?? []);
-        showToast(`Selesai cek ulang ${json.checkedCount} item secara live`);
+        showToast(`${json.checkedCount} item diperbarui`);
       }
     } finally {
       setRecheckingUid(null);
@@ -323,7 +329,7 @@ export function SedutApp() {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      showToast("Tidak ada data untuk diekspor");
+      showToast("Tidak ada data untuk diunduh");
       return;
     }
     const blob = await res.blob();
@@ -338,28 +344,28 @@ export function SedutApp() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast("File CSV berhasil diunduh");
+    showToast("CSV diunduh");
   };
 
   const handleReplayHistory = (entry: SearchHistoryEntry) => {
     const f = entry.filters;
     setQuery(entry.query);
-    setCategory(f.category || "Semua");
+    setPreset("all_cable_pln");
     setCity(f.city || "");
     setMinPrice(f.minPrice ? String(f.minPrice) : "");
     setMaxPrice(f.maxPrice ? String(f.maxPrice) : "");
     setSort(f.sort || "relevance");
-    setSources(f.sources?.length ? f.sources : ["lelang_go_id", "mandiri_lelang"]);
+    setSources(f.sources?.length ? f.sources : DEFAULT_ACTIVE_SOURCES);
     setPage(1);
     setTab("catalog");
     runSearch({
       q: entry.query,
-      category: f.category || "Semua",
+      preset: "all_cable_pln",
       city: f.city || "",
       minPrice: f.minPrice ? String(f.minPrice) : "",
       maxPrice: f.maxPrice ? String(f.maxPrice) : "",
       sort: f.sort || "relevance",
-      sources: f.sources?.length ? f.sources : ["lelang_go_id", "mandiri_lelang"],
+      sources: f.sources?.length ? f.sources : DEFAULT_ACTIVE_SOURCES,
       page: 1,
     });
   };
@@ -368,7 +374,7 @@ export function SedutApp() {
     const res = await fetch("/api/history", { method: "DELETE" });
     if (res.ok) {
       setHistory([]);
-      showToast("Riwayat pencarian dihapus");
+      showToast("Riwayat dibersihkan");
     }
   };
 
@@ -376,518 +382,721 @@ export function SedutApp() {
     ? watchlist.find((w) => w.uid === selectedItem.uid)
     : undefined;
 
+  const navItems: Array<{
+    id: ActiveTab;
+    label: string;
+    icon?: React.ReactNode;
+    badge?: number;
+    hideLabelOnMobile?: boolean;
+  }> = [
+    { id: "catalog", label: "Katalog" },
+    {
+      id: "watchlist",
+      label: "Watchlist",
+      icon: <Bookmark className="h-3.5 w-3.5" />,
+      badge: watchlist.length,
+    },
+    {
+      id: "history",
+      label: "Riwayat",
+      icon: <History className="h-3.5 w-3.5" />,
+      hideLabelOnMobile: true,
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-700 text-white shadow-xs">
-              <Gavel className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-slate-900">
-                  Sedut Lelang
-                </h1>
-                <span className="hidden rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 sm:inline-block">
-                  Live Verified Links
-                </span>
-              </div>
-              <p className="hidden text-xs text-slate-500 sm:block">
-                Agregasi real-time lelang.go.id (DJKN) & portal lelang bank resmi
-              </p>
-            </div>
-          </div>
-
-          {/* Nav Tabs */}
-          <nav className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
-            <button
-              type="button"
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-slate-50 text-slate-900">
+        {/* Top Navbar */}
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
+            <motion.div
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              transition={SPRING_SNAPPY}
               onClick={() => setTab("catalog")}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                tab === "catalog"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              className="flex cursor-pointer items-center gap-2"
             >
-              Katalog Live
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("watchlist")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                tab === "watchlist"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Bookmark className="h-3.5 w-3.5" />
-              Watchlist
-              {watchlist.length > 0 && (
-                <span className="rounded-full bg-teal-700 px-1.5 py-0.2 text-[10px] text-white">
-                  {watchlist.length}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("history")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                tab === "history"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <History className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Riwayat</span>
-            </button>
-          </nav>
-        </div>
-      </header>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+                <Gavel className="h-4 w-4" />
+              </div>
+              <h1 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+                Sedut Lelang
+              </h1>
+            </motion.div>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {tab === "catalog" && (
-          <div className="space-y-5">
-            {/* Search & Filter Panel */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-              <form onSubmit={handleSearchSubmit} className="space-y-4">
-                <div className="flex flex-col gap-2.5 sm:flex-row">
-                  <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Cari barang lelang... (misal: innova, rumah bandung, tanah semarang, ruko)"
-                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-                    />
-                  </div>
-                  <div className="relative sm:w-52">
-                    <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="Kota / Kabupaten"
-                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-                    />
-                  </div>
-                  <button
+            {/* Shared layoutId Tab Switcher */}
+            <nav className="relative flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 sm:gap-1 sm:p-1">
+              {navItems.map((nav) => {
+                const isActive = tab === nav.id;
+                return (
+                  <motion.button
+                    key={nav.id}
                     type="button"
-                    onClick={() => setShowAdvanced((v) => !v)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors ${
-                      showAdvanced || minPrice || maxPrice
-                        ? "border-teal-600 bg-teal-50 text-teal-800"
-                        : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                    whileTap={{ scale: 0.96 }}
+                    transition={SPRING_SNAPPY}
+                    onClick={() => setTab(nav.id)}
+                    aria-label={nav.label}
+                    className={`relative z-10 inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${
+                      isActive
+                        ? "text-slate-900"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    <SlidersHorizontal className="h-4 w-4" />
-                    Filter Harga
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-teal-800 disabled:opacity-60"
-                  >
-                    {loading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Search className="h-4 w-4" />
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-active-tab"
+                        transition={SPRING_SNAPPY}
+                        className="absolute inset-0 -z-10 rounded-md bg-white shadow-2xs"
+                      />
                     )}
-                    Cari Live
-                  </button>
-                </div>
-
-                {/* Advanced Price Filter */}
-                {showAdvanced && (
-                  <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600">
-                        Harga Limit Minimum (Rp)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step={1000000}
-                        value={minPrice}
-                        onChange={(e) => setMinPrice(e.target.value)}
-                        placeholder="Contoh: 50000000"
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums focus:border-teal-600 focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600">
-                        Harga Limit Maksimum (Rp)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step={1000000}
-                        value={maxPrice}
-                        onChange={(e) => setMaxPrice(e.target.value)}
-                        placeholder="Contoh: 500000000"
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums focus:border-teal-600 focus:outline-none"
-                      />
-                    </div>
-                    <div className="flex items-end gap-2">
-                      <button
-                        type="submit"
-                        className="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                    {nav.icon}
+                    <span className={nav.hideLabelOnMobile ? "hidden sm:inline" : ""}>
+                      {nav.label}
+                    </span>
+                    {nav.badge != null && nav.badge > 0 && (
+                      <motion.span
+                        key={nav.badge}
+                        initial={{ scale: 0.7 }}
+                        animate={{ scale: 1 }}
+                        transition={SPRING_SNAPPY}
+                        className="rounded-full bg-teal-700 px-1.5 text-[10px] text-white"
                       >
-                        Terapkan Harga
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleResetFilters}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        Reset
-                      </button>
-                    </div>
-                  </div>
-                )}
+                        {nav.badge}
+                      </motion.span>
+                    )}
+                  </motion.button>
+                );
+              })}
+            </nav>
+          </div>
+        </header>
 
-                {/* Categories + Sources Row */}
-                <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 lg:flex-row lg:items-center lg:justify-between">
-                  {/* Category pills */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {CATEGORIES.map((cat) => (
-                      <button
-                        key={cat}
+        <main className="mx-auto max-w-7xl px-3 py-3.5 sm:px-6 sm:py-6">
+          <AnimatePresence mode="wait">
+            {tab === "catalog" && (
+              <motion.div
+                key="tab-catalog"
+                variants={tabContentVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                className="space-y-3.5 sm:space-y-5"
+              >
+                {/* Search & Preset Bar */}
+                <motion.section
+                  layout
+                  transition={SPRING_SNAPPY}
+                  className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs sm:rounded-2xl sm:p-4"
+                >
+                  <form onSubmit={handleSearchSubmit} className="space-y-2.5 sm:space-y-3.5">
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                      <div className="relative min-w-0 flex-1">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 sm:left-3.5" />
+                        <input
+                          type="text"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                          placeholder="Cari kabel, PLN, pabrik..."
+                          className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 transition-shadow focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 sm:py-2.5 sm:pl-10 sm:pr-4 sm:text-sm"
+                        />
+                      </div>
+                      <motion.button
                         type="button"
-                        onClick={() => handleCategoryClick(cat)}
-                        className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                          category === cat
-                            ? "bg-slate-900 text-white"
-                            : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        transition={SPRING_SNAPPY}
+                        onClick={() => setShowFilters((v) => !v)}
+                        aria-label="Filter"
+                        className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:py-2.5 ${
+                          showFilters || activeFilterCount > 0
+                            ? "border-teal-600 bg-teal-50 text-teal-800"
+                            : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                         }`}
                       >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
+                        <SlidersHorizontal className="h-4 w-4" />
+                        <span className="hidden sm:inline">Filter</span>
+                        {activeFilterCount > 0 && (
+                          <motion.span
+                            key={activeFilterCount}
+                            initial={{ scale: 0.6 }}
+                            animate={{ scale: 1 }}
+                            transition={SPRING_SNAPPY}
+                            className="rounded-full bg-teal-700 px-1.5 text-[10px] text-white"
+                          >
+                            {activeFilterCount}
+                          </motion.span>
+                        )}
+                      </motion.button>
+                      <motion.button
+                        type="submit"
+                        disabled={loading}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        transition={SPRING_SNAPPY}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:opacity-60 sm:px-5 sm:py-2.5 sm:text-sm"
+                      >
+                        {loading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Search className="hidden h-4 w-4 sm:block" />
+                        )}
+                        Cari
+                      </motion.button>
+                    </div>
 
-                  {/* Source toggles */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-slate-500">Sumber:</span>
-                    {SOURCE_ORDER.map((srcId) => {
-                      const meta = AUCTION_SOURCES[srcId];
-                      const active = sources.includes(srcId);
-                      return (
-                        <button
-                          key={srcId}
-                          type="button"
-                          onClick={() => toggleSource(srcId)}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                            active
-                              ? "border-teal-600 bg-teal-50 text-teal-800"
-                              : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
-                          }`}
+                    {/* Collapsible Advanced Filters (City, Price, Sources) */}
+                    <AnimatePresence initial={false}>
+                      {showFilters && (
+                        <motion.div
+                          key="advanced-filters"
+                          layout
+                          initial={{ opacity: 0, y: -8, scale: 0.99 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{
+                            opacity: 0,
+                            y: -6,
+                            scale: 0.99,
+                            transition: { duration: 0.16, ease: EASE_SMOOTH },
+                          }}
+                          transition={SPRING_SNAPPY}
+                          className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
                         >
-                          <span
-                            className={`h-2 w-2 rounded-full ${
-                              active ? "bg-teal-600" : "bg-slate-300"
-                            }`}
-                          />
-                          {meta.shortName}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </form>
-            </section>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-600">
+                                Kota
+                              </label>
+                              <div className="relative mt-1">
+                                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                <input
+                                  type="text"
+                                  value={city}
+                                  onChange={(e) => setCity(e.target.value)}
+                                  placeholder="Bandung, Surabaya..."
+                                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs focus:border-teal-600 focus:outline-none"
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-600">
+                                Harga Min (Rp)
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                step={1000000}
+                                value={minPrice}
+                                onChange={(e) => setMinPrice(e.target.value)}
+                                placeholder="50000000"
+                                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs tabular-nums focus:border-teal-600 focus:outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-600">
+                                Harga Maks (Rp)
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                step={1000000}
+                                value={maxPrice}
+                                onChange={(e) => setMaxPrice(e.target.value)}
+                                placeholder="500000000"
+                                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs tabular-nums focus:border-teal-600 focus:outline-none"
+                              />
+                            </div>
+                          </div>
 
-            {/* Transparent Source Health + Sort + Export Bar */}
-            <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                {data?.sources.map((s) => (
-                  <div
-                    key={s.source}
-                    title={s.errorMessage || `Durasi ${s.durationMs}ms`}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium ${
-                      s.status === "live"
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                        : s.status === "cached"
-                          ? "border-sky-200 bg-sky-50 text-sky-800"
-                          : "border-rose-200 bg-rose-50 text-rose-800"
-                    }`}
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 pt-3">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="mr-1 text-xs font-semibold text-slate-600">
+                                Sumber
+                              </span>
+                              {SOURCE_ORDER.map((srcId) => {
+                                const meta = AUCTION_SOURCES[srcId];
+                                const active = sources.includes(srcId);
+                                return (
+                                  <motion.button
+                                    key={srcId}
+                                    type="button"
+                                    whileHover={{ scale: 1.03 }}
+                                    whileTap={{ scale: 0.95 }}
+                                    transition={SPRING_SNAPPY}
+                                    onClick={() => toggleSource(srcId)}
+                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                                      active
+                                        ? "border-teal-600 bg-teal-50 text-teal-800"
+                                        : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`h-1.5 w-1.5 rounded-full transition-colors ${
+                                        active ? "bg-teal-600" : "bg-slate-300"
+                                      }`}
+                                    />
+                                    {meta.shortName}
+                                  </motion.button>
+                                );
+                              })}
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <motion.button
+                                type="button"
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.96 }}
+                                transition={SPRING_SNAPPY}
+                                onClick={handleResetFilters}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                Reset
+                              </motion.button>
+                              <motion.button
+                                type="submit"
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.96 }}
+                                transition={SPRING_SNAPPY}
+                                className="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                              >
+                                Terapkan
+                              </motion.button>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Radar Preset Pills with shared layoutId indicator */}
+                    <div className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
+                      {RADAR_PRESETS.map((p) => {
+                        const isActive = preset === p.id && !query.trim();
+                        return (
+                          <motion.button
+                            key={p.id}
+                            type="button"
+                            whileTap={{ scale: 0.95 }}
+                            transition={SPRING_SNAPPY}
+                            onClick={() => handlePresetClick(p.id)}
+                            className={`relative z-10 shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors sm:text-xs ${
+                              isActive
+                                ? "text-white"
+                                : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                            }`}
+                          >
+                            {isActive && (
+                              <motion.span
+                                layoutId="active-radar-preset"
+                                transition={SPRING_SNAPPY}
+                                className="absolute inset-0 -z-10 rounded-lg bg-slate-900"
+                              />
+                            )}
+                            {p.label}
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  </form>
+                </motion.section>
+
+                {/* Compact Status & Controls Bar */}
+                <section className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+                  <motion.div
+                    layout
+                    variants={staggerContainer}
+                    initial="hidden"
+                    animate="visible"
+                    className="no-scrollbar flex items-center gap-1.5 overflow-x-auto text-[11px] sm:flex-wrap sm:gap-2 sm:text-xs"
                   >
-                    {s.status === "live" ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                    ) : s.status === "cached" ? (
-                      <Database className="h-3.5 w-3.5 shrink-0" />
-                    ) : (
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                    )}
-                    <span className="font-semibold">{s.sourceName}:</span>
-                    {s.status === "error" || s.status === "timeout" ? (
-                      <span>{s.errorMessage || "Offline"}</span>
-                    ) : (
-                      <span>
-                        {s.itemCount} tampil ({s.totalAvailable.toLocaleString("id-ID")} total) •{" "}
-                        {s.status === "live" ? `Live ${s.durationMs}ms` : "Cache lokal"}
+                    {data?.sources.map((s) => (
+                      <motion.span
+                        key={s.source}
+                        layout
+                        variants={itemReveal}
+                        title={
+                          s.errorMessage ||
+                          `${s.status === "live" ? "Live" : "Cache"} · ${s.itemCount} tampil (${s.totalAvailable.toLocaleString("id-ID")} total) · ${s.durationMs}ms`
+                        }
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 font-medium sm:gap-1.5 sm:px-2.5 ${
+                          s.status === "live"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            : s.status === "cached"
+                              ? "border-sky-200 bg-sky-50 text-sky-800"
+                              : "border-rose-200 bg-rose-50 text-rose-800"
+                        }`}
+                      >
+                        {s.status === "live" ? (
+                          <motion.span
+                            animate={{ opacity: [1, 0.4, 1] }}
+                            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                            className="inline-flex"
+                          >
+                            <CheckCircle2 className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                          </motion.span>
+                        ) : s.status === "cached" ? (
+                          <Database className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                        ) : (
+                          <AlertTriangle className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                        )}
+                        <span className="font-semibold">{s.sourceName}</span>
+                        {s.status === "error" || s.status === "timeout" ? (
+                          <span>· Timeout</span>
+                        ) : (
+                          <span className="tabular-nums">
+                            · {s.itemCount.toLocaleString("id-ID")}
+                          </span>
+                        )}
+                      </motion.span>
+                    ))}
+                    {!data && loading && (
+                      <span className="inline-flex items-center gap-1.5 text-slate-500">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Memuat...
                       </span>
                     )}
+                  </motion.div>
+
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <select
+                      value={sort}
+                      onChange={(e) => handleSortChange(e.target.value as SortOption)}
+                      aria-label="Urutan"
+                      className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 focus:border-teal-600 focus:outline-none sm:flex-none sm:px-2.5"
+                    >
+                      <option value="relevance">Paling Relevan</option>
+                      <option value="price_asc">Termurah</option>
+                      <option value="price_desc">Termahal</option>
+                      <option value="ending_soon">Segera Berakhir</option>
+                    </select>
+
+                    <motion.button
+                      type="button"
+                      disabled={loading}
+                      whileHover="hover"
+                      whileTap={{ scale: 0.95 }}
+                      variants={{ hover: { scale: 1.02 } }}
+                      transition={SPRING_SNAPPY}
+                      onClick={() => runSearch({ refresh: true })}
+                      title="Segarkan"
+                      aria-label="Segarkan"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <motion.span
+                        className="inline-flex"
+                        variants={{ hover: { rotate: 180 } }}
+                        transition={{ duration: 0.35, ease: EASE_SMOOTH }}
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+                      </motion.span>
+                      <span className="hidden sm:inline">Segarkan</span>
+                    </motion.button>
+
+                    <motion.button
+                      type="button"
+                      disabled={!data || data.items.length === 0}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.95 }}
+                      transition={SPRING_SNAPPY}
+                      onClick={() => handleExportCsv("search")}
+                      title="Unduh CSV"
+                      aria-label="Unduh CSV"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Unduh CSV</span>
+                    </motion.button>
                   </div>
-                ))}
-                {!data && loading && (
-                  <span className="inline-flex items-center gap-1.5 text-slate-500">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Menghubungi server lelang resmi...
-                  </span>
+                </section>
+
+                {/* Error State */}
+                <AnimatePresence>
+                  {error && (
+                    <motion.div
+                      key="search-error"
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={TWEEN_FAST}
+                      className="flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800"
+                    >
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+                      <span>{error}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Loading Skeletons */}
+                {loading && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={TWEEN_FAST}
+                    className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
+                  >
+                    {Array.from({ length: 6 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="flex flex-row overflow-hidden rounded-xl border border-slate-200 bg-white sm:flex-col"
+                      >
+                        <div className="w-28 shrink-0 animate-pulse bg-slate-200 sm:aspect-[16/10] sm:w-full" />
+                        <div className="flex-1 space-y-2.5 p-3 sm:space-y-3 sm:p-4">
+                          <div className="h-3.5 w-4/5 animate-pulse rounded bg-slate-200 sm:h-4" />
+                          <div className="h-5 w-1/2 animate-pulse rounded bg-slate-200 sm:h-6" />
+                          <div className="h-3 w-2/3 animate-pulse rounded bg-slate-100" />
+                        </div>
+                      </div>
+                    ))}
+                  </motion.div>
                 )}
-              </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={sort}
-                  onChange={(e) => handleSortChange(e.target.value as SortOption)}
-                  aria-label="Urutkan hasil"
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-teal-600 focus:outline-none"
-                >
-                  <option value="relevance">Urutkan: Fokus lelang.go.id</option>
-                  <option value="price_asc">Harga Limit Terendah</option>
-                  <option value="price_desc">Harga Limit Tertinggi</option>
-                  <option value="ending_soon">Batas Lelang Terdekat</option>
-                </select>
+                {/* Results Grid with Staggered Choreography */}
+                {!loading && data && data.items.length > 0 && (
+                  <>
+                    <motion.div
+                      key={`${data.executedAt}-${sort}`}
+                      layout
+                      variants={staggerContainer}
+                      initial="hidden"
+                      animate="visible"
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
+                    >
+                      {data.items.map((item) => (
+                        <AuctionCard
+                          key={item.uid}
+                          item={item}
+                          isSaved={savedUidSet.has(item.uid)}
+                          onSelect={setSelectedItem}
+                          onToggleSave={(it) => handleToggleSave(it)}
+                        />
+                      ))}
+                    </motion.div>
 
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => runSearch({ refresh: true })}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                  title="Lewati cache dan tarik data terbaru langsung dari situs asli"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-                  Refresh Live
-                </button>
+                    {/* Pagination with whileInView */}
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={TWEEN_FAST}
+                      className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs"
+                    >
+                      <span className="font-medium text-slate-600">
+                        Hal. <strong className="text-slate-900">{page}</strong> · {data.items.length} lot
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <motion.button
+                          type="button"
+                          disabled={page <= 1 || loading}
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.96 }}
+                          transition={SPRING_SNAPPY}
+                          onClick={() => {
+                            const next = Math.max(1, page - 1);
+                            setPage(next);
+                            runSearch({ page: next });
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                          Sebelumnya
+                        </motion.button>
+                        <motion.button
+                          type="button"
+                          disabled={loading || data.items.length === 0}
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.96 }}
+                          transition={SPRING_SNAPPY}
+                          onClick={() => {
+                            const next = page + 1;
+                            setPage(next);
+                            runSearch({ page: next });
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                        >
+                          Berikutnya
+                          <ChevronRight className="h-4 w-4" />
+                        </motion.button>
+                      </div>
+                    </motion.div>
+                  </>
+                )}
 
-                <button
-                  type="button"
-                  disabled={!data || data.items.length === 0}
-                  onClick={() => handleExportCsv("search")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export CSV
-                </button>
-              </div>
-            </section>
-
-            {/* Error State */}
-            {error && (
-              <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-                <div>
-                  <div className="font-bold">Gagal memuat data pencarian</div>
-                  <div className="mt-0.5 text-xs">{error}</div>
-                </div>
-              </div>
-            )}
-
-            {/* Loading Skeletons */}
-            {loading && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                {/* Empty State */}
+                {!loading && data && data.items.length === 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={TWEEN_FAST}
+                    className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"
                   >
-                    <div className="aspect-[16/10] animate-pulse bg-slate-200" />
-                    <div className="space-y-3 p-4">
-                      <div className="h-4 w-3/4 animate-pulse rounded bg-slate-200" />
-                      <div className="h-14 animate-pulse rounded-lg bg-slate-100" />
-                      <div className="h-3 w-1/2 animate-pulse rounded bg-slate-200" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    <h3 className="text-sm font-bold text-slate-900">Tidak Ada Hasil</h3>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Coba ubah kata kunci, kota, atau rentang harga.
+                    </p>
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={SPRING_SNAPPY}
+                      onClick={handleResetFilters}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Reset Filter
+                    </motion.button>
+                  </motion.div>
+                )}
+              </motion.div>
             )}
 
-            {/* Results Grid */}
-            {!loading && data && data.items.length > 0 && (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {data.items.map((item) => (
-                    <AuctionCard
-                      key={item.uid}
-                      item={item}
-                      isSaved={savedUidSet.has(item.uid)}
-                      onSelect={setSelectedItem}
-                      onToggleSave={(it) => handleToggleSave(it)}
-                    />
-                  ))}
-                </div>
+            {tab === "watchlist" && (
+              <motion.div
+                key="tab-watchlist"
+                variants={tabContentVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+              >
+                <WatchlistView
+                  items={watchlist}
+                  recheckingUid={recheckingUid}
+                  recheckingAll={recheckingAll}
+                  onRecheck={handleRecheckWatchlist}
+                  onRemove={handleRemoveWatchlist}
+                  onUpdateNotes={handleUpdateNotes}
+                  onInspect={setSelectedItem}
+                  onExportCsv={() => handleExportCsv("watchlist")}
+                />
+              </motion.div>
+            )}
 
-                {/* Pagination */}
-                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
-                  <span className="text-slate-600">
-                    Halaman <strong className="text-slate-900">{page}</strong> • Menampilkan{" "}
-                    <strong className="text-slate-900">{data.items.length}</strong> lot terverifikasi
-                  </span>
+            {tab === "history" && (
+              <motion.div
+                key="tab-history"
+                variants={tabContentVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                className="space-y-4"
+              >
+                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={page <= 1 || loading}
-                      onClick={() => {
-                        const next = Math.max(1, page - 1);
-                        setPage(next);
-                        runSearch({ page: next });
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      Sebelumnya
-                    </button>
-                    <button
-                      type="button"
-                      disabled={loading || data.items.length === 0}
-                      onClick={() => {
-                        const next = page + 1;
-                        setPage(next);
-                        runSearch({ page: next });
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                    >
-                      Berikutnya
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Empty State */}
-            {!loading && data && data.items.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-                <h3 className="text-base font-bold text-slate-900">
-                  Tidak ada lot lelang yang cocok
-                </h3>
-                <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500">
-                  Coba longgarkan kata kunci, ubah kota, atau perlebar rentang harga limit.
-                  Aplikasi ini hanya menampilkan data asli langsung dari situs lelang.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reset Semua Filter
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {tab === "watchlist" && (
-          <WatchlistView
-            items={watchlist}
-            recheckingUid={recheckingUid}
-            recheckingAll={recheckingAll}
-            onRecheck={handleRecheckWatchlist}
-            onRemove={handleRemoveWatchlist}
-            onUpdateNotes={handleUpdateNotes}
-            onInspect={setSelectedItem}
-            onExportCsv={() => handleExportCsv("watchlist")}
-          />
-        )}
-
-        {tab === "history" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">
-                  Riwayat Pencarian ({history.length})
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Klik salah satu riwayat untuk menjalankan ulang pencarian secara live.
-                </p>
-              </div>
-              {history.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleClearHistory}
-                  className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Hapus Semua
-                </button>
-              )}
-            </div>
-
-            {history.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-                Belum ada riwayat pencarian tersimpan.
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
-                {history.map((h) => (
-                  <button
-                    key={h.id}
-                    type="button"
-                    onClick={() => handleReplayHistory(h)}
-                    className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-slate-50"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-slate-900">
-                          {h.query || "(Tanpa kata kunci)"}
-                        </span>
-                        {h.filters.category && (
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                            {h.filters.category}
-                          </span>
-                        )}
-                        {h.filters.city && (
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                            {h.filters.city}
-                          </span>
-                        )}
-                        {(h.filters.minPrice || h.filters.maxPrice) && (
-                          <span className="rounded bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-800">
-                            {h.filters.minPrice ? formatShortRupiah(h.filters.minPrice) : "Rp 0"} –{" "}
-                            {h.filters.maxPrice ? formatShortRupiah(h.filters.maxPrice) : "Maks"}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-                        <Clock className="h-3 w-3" />
-                        <span>{formatDateTimeId(h.createdAt)}</span>
-                        <span>•</span>
-                        <span>{h.resultCount} hasil</span>
-                      </div>
-                    </div>
-                    <span className="shrink-0 text-xs font-semibold text-teal-700">
-                      Jalankan →
+                    <h2 className="text-sm font-bold text-slate-900">Riwayat Pencarian</h2>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                      {history.length}
                     </span>
-                  </button>
-                ))}
-              </div>
+                  </div>
+                  {history.length > 0 && (
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.95 }}
+                      transition={SPRING_SNAPPY}
+                      onClick={handleClearHistory}
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Bersihkan
+                    </motion.button>
+                  )}
+                </div>
+
+                {history.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs text-slate-500">
+                    Belum ada riwayat pencarian.
+                  </div>
+                ) : (
+                  <motion.div
+                    variants={staggerContainer}
+                    initial="hidden"
+                    animate="visible"
+                    className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white"
+                  >
+                    {history.map((h) => (
+                      <motion.button
+                        key={h.id}
+                        type="button"
+                        variants={itemReveal}
+                        whileHover="hover"
+                        whileTap={{ scale: 0.99 }}
+                        transition={SPRING_SNAPPY}
+                        onClick={() => handleReplayHistory(h)}
+                        className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-slate-50"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-sm font-semibold text-slate-900">
+                              {h.query || "Semua Lot"}
+                            </span>
+                            {h.filters.category && (
+                              <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                                {h.filters.category}
+                              </span>
+                            )}
+                            {h.filters.city && (
+                              <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                                {h.filters.city}
+                              </span>
+                            )}
+                            {(h.filters.minPrice || h.filters.maxPrice) && (
+                              <span className="rounded bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-800">
+                                {h.filters.minPrice ? formatShortRupiah(h.filters.minPrice) : "0"}–
+                                {h.filters.maxPrice ? formatShortRupiah(h.filters.maxPrice) : "Maks"}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+                            <Clock className="h-3 w-3" />
+                            <span>{formatDateTimeId(h.createdAt)}</span>
+                            <span>·</span>
+                            <span>{h.resultCount} hasil</span>
+                          </div>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-teal-700">
+                          Cari
+                          <motion.span
+                            className="inline-flex"
+                            variants={{ hover: { x: 3 } }}
+                            transition={SPRING_SNAPPY}
+                          >
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </motion.span>
+                        </span>
+                      </motion.button>
+                    ))}
+                  </motion.div>
+                )}
+              </motion.div>
             )}
-          </div>
-        )}
-      </main>
+          </AnimatePresence>
+        </main>
 
-      {/* Detail Slide-over */}
-      <DetailDrawer
-        item={selectedItem}
-        isSaved={selectedItem ? savedUidSet.has(selectedItem.uid) : false}
-        savedNotes={selectedWatchlistEntry?.notes ?? ""}
-        onClose={() => setSelectedItem(null)}
-        onToggleSave={handleToggleSave}
-        onUpdateNotes={handleUpdateNotes}
-      />
+        {/* Detail Slide-over / Bottom Sheet */}
+        <DetailDrawer
+          item={selectedItem}
+          isSaved={selectedItem ? savedUidSet.has(selectedItem.uid) : false}
+          savedNotes={selectedWatchlistEntry?.notes ?? ""}
+          onClose={() => setSelectedItem(null)}
+          onToggleSave={handleToggleSave}
+          onUpdateNotes={handleUpdateNotes}
+        />
 
-      {/* Toast */}
-      {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
-          {toast}
-        </div>
-      )}
-    </div>
+        {/* Animated Toast */}
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              key={toast}
+              variants={toastVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-lg"
+            >
+              {toast}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }

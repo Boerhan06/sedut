@@ -216,11 +216,28 @@ export class LelangGoIdAdapter implements AuctionAdapter {
     }
 
     const url = `${API_BASE}/v1/landing-page/katalog-lot-lelang?${params.toString()}`;
-    const res = await fetch(url, {
-      headers: HEADERS,
-      signal: AbortSignal.timeout(12_000),
-      cache: "no-store",
-    });
+    let res: Response | null = null;
+    let lastErr: unknown = null;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        res = await fetch(url, {
+          headers: HEADERS,
+          signal: AbortSignal.timeout(18_000),
+          cache: "no-store",
+        });
+        if (res.ok || res.status < 500) break;
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 400));
+        }
+      }
+    }
+
+    if (!res) {
+      throw lastErr instanceof Error ? lastErr : new Error("lelang.go.id timeout");
+    }
 
     if (!res.ok) {
       throw new Error(`lelang.go.id HTTP ${res.status}`);
